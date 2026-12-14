@@ -1,0 +1,79 @@
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.grid6 {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cell {
+  width: 100%;
+  height: 52px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-input);
+  color: var(--ink-primary);
+  text-align: center;
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition:
+    border-color var(--dur-fast) var(--ease-out-expo),
+    box-shadow var(--dur-fast) var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.cellCompact {
+  height: 50px;
+}
+
+.cell:hover:not(:disabled):not(:focus) {
+  border-color: var(--border-strong);
+}
+
+.cell:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.cellFilled {
+  border-color: var(--border-strong);
+}
+
+.cellError {
+  border-color: var(--state-error);
+  background-color: var(--state-error-bg);
+}
+
+.cellError:focus {
+  border-color: var(--state-error);
+  box-shadow: 0 0 0 3px var(--state-error-ring);
+}
+
+.cell:disabled {
+  background-color: var(--bg-subtle);
+  color: var(--ink-muted);
+  border-color: var(--border-subtle);
+}
+
+@media (max-width: 480px) {
+  .grid6 {
+    gap: 6px;
+  }
+
+  .cell {
+    height: 54px;
+    font-size: 1.5rem;
+  }
+
+  .cellCompact {
+    height: 48px;
+    font-size: 1.375rem;
+  }
+}

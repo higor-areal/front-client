@@ -1,0 +1,24 @@
+# Dependencies
+/node_modules
+
+# Next.js
+/.next/
+/out/
+
+# Local env files
+.env*.local
+.env
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# OS
+.DS_Store
+
+# Impeccable local / runtime files (keep config.json, surfaces/, design.json, live/config.json, critique/ignore.md tracked)
+.impeccable/config.local.json
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/reference/
+.impeccable/build/

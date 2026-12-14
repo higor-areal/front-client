@@ -1,0 +1,637 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T19:32:00Z",
+  "title": "Design System: Ingresso Livre",
+  "extensions": {
+    "colorMeta": {
+      "accent-primary": {
+        "role": "primary",
+        "displayName": "Pure White Action",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#e4e4e7",
+          "#fafafa"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Obsidian Ink",
+        "canonical": "#09090b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Silver Hover",
+        "canonical": "#e4e4e7",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#fafafa"
+        ]
+      },
+      "accent-active": {
+        "role": "primary",
+        "displayName": "Zinc Pressed",
+        "canonical": "#d4d4d8",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#f4f4f5"
+        ]
+      },
+      "bg-canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian Canvas",
+        "canonical": "#09090b",
+        "tonalRamp": [
+          "#09090b",
+          "#121215",
+          "#1c1c21",
+          "#2e2e36",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "bg-nav": {
+        "role": "neutral",
+        "displayName": "Nocturne Bar",
+        "canonical": "#0c0c0f",
+        "tonalRamp": [
+          "#09090b",
+          "#0c0c0f",
+          "#18181c",
+          "#27272e",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "bg-surface": {
+        "role": "neutral",
+        "displayName": "Charcoal Surface",
+        "canonical": "#121215",
+        "tonalRamp": [
+          "#09090b",
+          "#121215",
+          "#1c1c21",
+          "#2e2e36",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "bg-input": {
+        "role": "neutral",
+        "displayName": "Recessed Well",
+        "canonical": "#0a0a0d",
+        "tonalRamp": [
+          "#09090b",
+          "#0a0a0d",
+          "#18181c",
+          "#27272e",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "bg-subtle": {
+        "role": "neutral",
+        "displayName": "Slate Elevated",
+        "canonical": "#1c1c21",
+        "tonalRamp": [
+          "#09090b",
+          "#121215",
+          "#1c1c21",
+          "#2e2e36",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "bg-hover": {
+        "role": "neutral",
+        "displayName": "Graphite Control",
+        "canonical": "#18181c",
+        "tonalRamp": [
+          "#09090b",
+          "#121215",
+          "#18181c",
+          "#2e2e36",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Chalk White",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#e4e4e7",
+          "#fafafa"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ash Zinc",
+        "canonical": "#a1a1aa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#f4f4f5"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Smoke Gray",
+        "canonical": "#8e8e98",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#8e8e98",
+          "#c7c7cf",
+          "#f4f4f5"
+        ]
+      },
+      "border-subtle": {
+        "role": "neutral",
+        "displayName": "Hairline Dim",
+        "canonical": "#222228",
+        "tonalRamp": [
+          "#09090b",
+          "#121215",
+          "#222228",
+          "#2e2e36",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "border-default": {
+        "role": "neutral",
+        "displayName": "Hairline Default",
+        "canonical": "#2e2e36",
+        "tonalRamp": [
+          "#09090b",
+          "#121215",
+          "#222228",
+          "#2e2e36",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#4a4a55",
+        "tonalRamp": [
+          "#09090b",
+          "#121215",
+          "#222228",
+          "#2e2e36",
+          "#4a4a55",
+          "#71717a",
+          "#a1a1aa",
+          "#f4f4f5"
+        ]
+      },
+      "state-error": {
+        "role": "semantic",
+        "displayName": "Coral Error",
+        "canonical": "#f87171",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#dc2626",
+          "#ef4444",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "state-error-ink": {
+        "role": "semantic",
+        "displayName": "Blush Error Ink",
+        "canonical": "#fecaca",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#dc2626",
+          "#ef4444",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "state-error-bg": {
+        "role": "semantic",
+        "displayName": "Crimson Glass",
+        "canonical": "rgba(239, 68, 68, 0.12)",
+        "tonalRamp": [
+          "#2a0b0d",
+          "#450a0a",
+          "#7f1d1d",
+          "#b91c1c",
+          "#ef4444",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "state-error-border": {
+        "role": "semantic",
+        "displayName": "Coral Border",
+        "canonical": "rgba(248, 113, 113, 0.35)",
+        "tonalRamp": [
+          "#2a0b0d",
+          "#450a0a",
+          "#7f1d1d",
+          "#b91c1c",
+          "#ef4444",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "state-success": {
+        "role": "semantic",
+        "displayName": "Mint Success",
+        "canonical": "#4ade80",
+        "tonalRamp": [
+          "#052e16",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#22c55e",
+          "#4ade80",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "state-success-ink": {
+        "role": "semantic",
+        "displayName": "Pastel Mint Ink",
+        "canonical": "#bbf7d0",
+        "tonalRamp": [
+          "#052e16",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#22c55e",
+          "#4ade80",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "state-success-bg": {
+        "role": "semantic",
+        "displayName": "Emerald Glass",
+        "canonical": "rgba(34, 197, 94, 0.12)",
+        "tonalRamp": [
+          "#072414",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#22c55e",
+          "#4ade80",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "state-success-border": {
+        "role": "semantic",
+        "displayName": "Mint Border",
+        "canonical": "rgba(74, 222, 128, 0.32)",
+        "tonalRamp": [
+          "#072414",
+          "#14532d",
+          "#166534",
+          "#15803d",
+          "#22c55e",
+          "#4ade80",
+          "#bbf7d0",
+          "#f0fdf4"
+        ]
+      },
+      "state-warning": {
+        "role": "semantic",
+        "displayName": "Amber Warning",
+        "canonical": "#fbbf24",
+        "tonalRamp": [
+          "#451a03",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "state-warning-bg": {
+        "role": "semantic",
+        "displayName": "Amber Glass",
+        "canonical": "rgba(245, 158, 11, 0.12)",
+        "tonalRamp": [
+          "#291605",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#f59e0b",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      },
+      "state-warning-border": {
+        "role": "semantic",
+        "displayName": "Amber Border",
+        "canonical": "rgba(251, 191, 36, 0.32)",
+        "tonalRamp": [
+          "#291605",
+          "#78350f",
+          "#92400e",
+          "#b45309",
+          "#f59e0b",
+          "#fbbf24",
+          "#fde68a",
+          "#fffbeb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Single-step card title (steps down to 1.375rem at max-width 520px)."
+      },
+      "code-digit": {
+        "displayName": "Code Digit",
+        "purpose": "Tabular numerals inside 4-digit PIN and 6-digit OTP CodeInput cells (4-digit steps up to 1.5rem at max-width 480px)."
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "Ingresso Livre top-bar wordmark beside the 30x30px framed brand icon."
+      },
+      "input": {
+        "displayName": "Input & Primary CTA",
+        "purpose": "Form input text (400, tabular) and full-width pure white primary CTA labels (600)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card subtitles, ContactChip values, top-bar back link, event title, +55 prefix, success alerts, and outlined button labels."
+      },
+      "label": {
+        "displayName": "Label & Control",
+        "purpose": "Field labels, segmented switch labels, inline back triggers, resend rows, event total stats, metadata rows, and error alerts."
+      },
+      "caption": {
+        "displayName": "Caption & Meta",
+        "purpose": "Validation errors, step fraction counters, ContactChip edit actions, inline utility buttons, divider text, event date/venue metadata, and event monogram codes."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Compact status pills such as Exemplo on preview event strips."
+      }
+    },
+    "shadows": [
+      {
+        "name": "xs",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.35)",
+        "purpose": "Micro lift for the sibling event context strip and the active segmented-control thumb (--shadow-xs)."
+      },
+      {
+        "name": "card",
+        "value": "0 20px 48px -8px rgba(0, 0, 0, 0.52), 0 4px 12px -2px rgba(0, 0, 0, 0.32)",
+        "purpose": "Deep ambient elevation for the centered 440px charcoal authentication card (--shadow-card)."
+      },
+      {
+        "name": "focus-accent",
+        "value": "0 0 0 3px rgba(250, 250, 250, 0.16)",
+        "purpose": "Monochrome white focus halo for active text input shells and CodeInput cells (--accent-ring)."
+      },
+      {
+        "name": "focus-error",
+        "value": "0 0 0 3px rgba(248, 113, 113, 0.22)",
+        "purpose": "Coral focus halo for invalid text input shells and CodeInput cells (--state-error-ring)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Primary easing curve for color, border, focus halo, press, step bar, and segmented slider transitions (--ease-out-expo)."
+      },
+      {
+        "name": "dur-fast",
+        "value": "150ms",
+        "purpose": "Hover, active press, focus ring, and text-color transitions (--dur-fast)."
+      },
+      {
+        "name": "dur-normal",
+        "value": "200ms",
+        "purpose": "Segmented-control thumb slide and step progress bar fill transitions (--dur-normal)."
+      },
+      {
+        "name": "spinner-rotation",
+        "value": "0.75s linear infinite",
+        "purpose": "Continuous rotation for inline loading spinner icons inside submitting buttons."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms !important",
+        "purpose": "Global prefers-reduced-motion: reduce clamp disabling animation and transition durations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile-shell",
+        "value": "520px"
+      },
+      {
+        "name": "mobile-code",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-width pure white primary CTA with obsidian ink on dark charcoal cards.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Continuar</button>",
+      "css": ".ds-btn-primary { width: 100%; height: 48px; border: none; border-radius: var(--radius-md, 10px); background-color: var(--accent-primary, #fafafa); color: var(--accent-ink, #09090b); font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; font-size: 0.9375rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover:not(:disabled) { background-color: var(--accent-hover, #e4e4e7); } .ds-btn-primary:active:not(:disabled) { background-color: var(--accent-active, #d4d4d8); transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent-primary, #fafafa); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }"
+    },
+    {
+      "name": "Google Sign-In Button",
+      "kind": "button",
+      "refersTo": "button-oauth",
+      "description": "Graphite outlined OAuth button pairing the Google mark with chalk white text.",
+      "html": "<button type=\"button\" class=\"ds-btn-google\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#4285F4\" d=\"M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.44a5.5 5.5 0 0 1-2.39 3.61v3h3.87c2.26-2.08 3.57-5.15 3.57-8.64Z\"/><path fill=\"#34A853\" d=\"M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.09A12 12 0 0 0 12 24Z\"/><path fill=\"#FBBC05\" d=\"M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.57.38-2.29V6.62H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.09Z\"/><path fill=\"#EA4335\" d=\"M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.09c.95-2.84 3.6-4.95 6.72-4.95Z\"/></svg><span>Continuar com Google</span></button>",
+      "css": ".ds-btn-google { width: 100%; height: 46px; border: 1px solid var(--border-default, #2e2e36); border-radius: var(--radius-md, 10px); background-color: var(--bg-hover, #18181c); color: var(--ink-primary, #fafafa); font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; font-size: 0.875rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-google:hover:not(:disabled) { background-color: var(--bg-subtle, #1c1c21); border-color: var(--border-strong, #4a4a55); } .ds-btn-google:active:not(:disabled) { background-color: var(--bg-input, #0a0a0d); } .ds-btn-google:focus-visible { outline: 2px solid var(--accent-primary, #fafafa); outline-offset: 2px; } .ds-btn-google:disabled { opacity: 0.65; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Full-width 44px dark graphite button for post-flow return and fallback actions.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Voltar ao início do acesso</button>",
+      "css": ".ds-btn-secondary { width: 100%; height: 44px; border: 1px solid var(--border-default, #2e2e36); border-radius: var(--radius-md, 10px); background-color: var(--bg-hover, #18181c); color: var(--ink-primary, #fafafa); font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; font-size: 0.875rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-secondary:hover:not(:disabled) { background-color: var(--bg-subtle, #1c1c21); border-color: var(--border-strong, #4a4a55); } .ds-btn-secondary:active:not(:disabled) { background-color: var(--bg-input, #0a0a0d); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--accent-primary, #fafafa); outline-offset: 2px; } .ds-btn-secondary:disabled { color: var(--ink-muted, #8e8e98); border-color: var(--border-subtle, #222228); cursor: not-allowed; }"
+    },
+    {
+      "name": "Segmented Channel Switch",
+      "kind": "custom",
+      "refersTo": "segmented-track",
+      "description": "Recessed two-option sliding toggle switching between WhatsApp and E-mail on /entrar.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Método de identificação\"><span class=\"ds-segment-slider\" aria-hidden=\"true\"></span><button type=\"button\" aria-pressed=\"true\" class=\"ds-segment-btn ds-segment-btn-active\">WhatsApp</button><button type=\"button\" aria-pressed=\"false\" class=\"ds-segment-btn\">E-mail</button></div>",
+      "css": ".ds-segmented { position: relative; display: grid; grid-template-columns: 1fr 1fr; background-color: var(--bg-input, #0a0a0d); border: 1px solid var(--border-subtle, #222228); border-radius: var(--radius-md, 10px); padding: 4px; font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; } .ds-segment-slider { position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: calc(100% - 8px); background-color: var(--bg-subtle, #1c1c21); border-radius: var(--radius-sm, 8px); box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.35)); transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; } .ds-segment-btn { position: relative; z-index: 1; height: 36px; border: none; border-radius: var(--radius-sm, 8px); background: transparent; font-size: 0.8125rem; font-weight: 600; color: var(--ink-secondary, #a1a1aa); cursor: pointer; transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-segment-btn-active, .ds-segment-btn:hover { color: var(--ink-primary, #fafafa); } .ds-segment-btn:focus-visible { outline: 2px solid var(--accent-primary, #fafafa); outline-offset: 2px; } .ds-segment-btn:active { opacity: 0.85; }"
+    },
+    {
+      "name": "WhatsApp / Text Input",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "46px recessed obsidian input shell with fixed +55 prefix and monochrome white focus ring.",
+      "html": "<div class=\"ds-input-shell\"><span class=\"ds-input-prefix\">+55</span><input type=\"tel\" class=\"ds-input-field\" placeholder=\"(11) 98421-3309\" value=\"(11) 98421-3309\" aria-label=\"WhatsApp\" /></div>",
+      "css": ".ds-input-shell { height: 46px; display: flex; align-items: center; border: 1px solid var(--border-default, #2e2e36); border-radius: var(--radius-md, 10px); background-color: var(--bg-input, #0a0a0d); font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-input-shell:hover:not(:focus-within) { border-color: var(--border-strong, #4a4a55); } .ds-input-shell:focus-within { border-color: var(--accent-primary, #fafafa); box-shadow: 0 0 0 3px var(--accent-ring, rgba(250, 250, 250, 0.16)); } .ds-input-prefix { height: 100%; display: inline-flex; align-items: center; padding: 0 12px 0 14px; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-secondary, #a1a1aa); border-right: 1px solid var(--border-subtle, #222228); flex-shrink: 0; user-select: none; } .ds-input-field { width: 100%; height: 100%; border: none; background: transparent; padding: 0 14px; font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: var(--ink-primary, #fafafa); caret-color: var(--ink-primary, #fafafa); } .ds-input-field::placeholder { color: var(--ink-placeholder, #8e8e98); } .ds-input-field:focus { outline: none; } .ds-input-field:active { color: var(--ink-primary, #fafafa); }"
+    },
+    {
+      "name": "4 & 6-Digit CodeInput",
+      "kind": "input",
+      "refersTo": "code-cell",
+      "description": "Recessed tabular numeric slot array for 4-digit PINs and 6-digit verification codes.",
+      "html": "<div class=\"ds-code-stack\"><div class=\"ds-code-grid4\" role=\"group\" aria-label=\"PIN de 4 dígitos\"><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"4\" class=\"ds-code-cell ds-code-cell-filled\" aria-label=\"Dígito 1 de 4\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"2\" class=\"ds-code-cell ds-code-cell-filled\" aria-label=\"Dígito 2 de 4\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"\" class=\"ds-code-cell\" aria-label=\"Dígito 3 de 4\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"\" class=\"ds-code-cell\" aria-label=\"Dígito 4 de 4\" /></div><div class=\"ds-code-grid6\" role=\"group\" aria-label=\"Código de 6 dígitos\"><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"8\" class=\"ds-code-cell ds-code-cell-compact ds-code-cell-filled\" aria-label=\"Dígito 1 de 6\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"1\" class=\"ds-code-cell ds-code-cell-compact ds-code-cell-filled\" aria-label=\"Dígito 2 de 6\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"9\" class=\"ds-code-cell ds-code-cell-compact ds-code-cell-filled\" aria-label=\"Dígito 3 de 6\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"\" class=\"ds-code-cell ds-code-cell-compact\" aria-label=\"Dígito 4 de 6\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"\" class=\"ds-code-cell ds-code-cell-compact\" aria-label=\"Dígito 5 de 6\" /><input type=\"text\" inputmode=\"numeric\" maxlength=\"1\" value=\"\" class=\"ds-code-cell ds-code-cell-compact\" aria-label=\"Dígito 6 de 6\" /></div></div>",
+      "css": ".ds-code-stack { display: flex; flex-direction: column; gap: 12px; font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; } .ds-code-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .ds-code-grid6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } .ds-code-cell { width: 100%; height: 52px; border: 1px solid var(--border-default, #2e2e36); border-radius: var(--radius-md, 10px); background-color: var(--bg-input, #0a0a0d); color: var(--ink-primary, #fafafa); text-align: center; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; caret-color: var(--ink-primary, #fafafa); transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-code-cell-compact { height: 50px; } .ds-code-cell-filled, .ds-code-cell:hover:not(:disabled):not(:focus) { border-color: var(--border-strong, #4a4a55); } .ds-code-cell:focus, .ds-code-cell:focus-visible { outline: none; border-color: var(--accent-primary, #fafafa); box-shadow: 0 0 0 3px var(--accent-ring, rgba(250, 250, 250, 0.16)); } .ds-code-cell:active { border-color: var(--accent-primary, #fafafa); }"
+    },
+    {
+      "name": "ContactChip",
+      "kind": "chip",
+      "refersTo": "contact-chip",
+      "description": "Flat hairline recessed chip displaying the identified contact with an inline edit action.",
+      "html": "<div class=\"ds-contact-chip\"><span class=\"ds-contact-chip-text\">+55 (11) 98421-3309</span><a href=\"#\" class=\"ds-contact-chip-action\">Trocar</a></div>",
+      "css": ".ds-contact-chip { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border-radius: var(--radius-md, 10px); background-color: var(--bg-input, #0a0a0d); border: 1px solid var(--border-subtle, #222228); font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; } .ds-contact-chip-text { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-primary, #fafafa); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ds-contact-chip-action { font-size: 0.75rem; font-weight: 600; color: var(--accent-primary, #fafafa); text-decoration: none; flex-shrink: 0; transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-contact-chip-action:hover { color: var(--accent-hover, #e4e4e7); text-decoration: underline; } .ds-contact-chip-action:active { color: var(--accent-active, #d4d4d8); } .ds-contact-chip-action:focus-visible { outline: 2px solid var(--accent-primary, #fafafa); outline-offset: 2px; border-radius: 4px; }"
+    },
+    {
+      "name": "Step Tracker & Back Row",
+      "kind": "nav",
+      "refersTo": "step-bar",
+      "description": "Card top row pairing an inline back trigger with pill progress bars and tabular step count.",
+      "html": "<div class=\"ds-card-top\"><button type=\"button\" class=\"ds-inline-back\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 12H5\"/><path d=\"m12 19-7-7 7-7\"/></svg><span>Voltar</span></button><div class=\"ds-step-tracker\" aria-label=\"Passo 2 de 3\"><div class=\"ds-step-bars\" aria-hidden=\"true\"><span class=\"ds-step-bar ds-step-bar-active\"></span><span class=\"ds-step-bar ds-step-bar-active\"></span><span class=\"ds-step-bar\"></span></div><span class=\"ds-step-label\">2/3</span></div></div>",
+      "css": ".ds-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; } .ds-inline-back { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-secondary, #a1a1aa); background: transparent; border: none; padding: 0; cursor: pointer; transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-inline-back:hover { color: var(--ink-primary, #fafafa); } .ds-inline-back:active { opacity: 0.8; } .ds-inline-back:focus-visible { outline: 2px solid var(--accent-primary, #fafafa); outline-offset: 2px; border-radius: 4px; } .ds-step-tracker { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; } .ds-step-bars { display: inline-flex; align-items: center; gap: 5px; } .ds-step-bar { width: 22px; height: 4px; border-radius: 999px; background-color: var(--border-subtle, #222228); transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-step-bar-active { background-color: var(--accent-primary, #fafafa); } .ds-step-label { font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-secondary, #a1a1aa); }"
+    },
+    {
+      "name": "Event Context Strip",
+      "kind": "card",
+      "refersTo": "event-strip",
+      "description": "Compact dark charcoal summary strip with inverted white monogram pinned above auth steps.",
+      "html": "<aside class=\"ds-event-strip\" aria-label=\"Resumo do evento\"><div class=\"ds-event-left\"><div class=\"ds-event-badge\" aria-hidden=\"true\">EV</div><div class=\"ds-event-info\"><div class=\"ds-event-title-row\"><span class=\"ds-event-name\">Evento de demonstração</span><span class=\"ds-example-tag\">Exemplo</span></div><p class=\"ds-event-meta\">Sáb, 24 Mai · São Paulo, SP</p></div></div><div class=\"ds-event-right\"><div class=\"ds-event-primary-stat\">R$ 160,00</div><div class=\"ds-event-secondary-stat\">2 ingressos</div></div></aside>",
+      "css": ".ds-event-strip { width: 100%; max-width: 440px; background-color: var(--bg-surface, #121215); border: 1px solid var(--border-subtle, #222228); border-radius: var(--radius-lg, 12px); padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.35)); font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; } .ds-event-left { display: flex; align-items: center; gap: 12px; min-width: 0; } .ds-event-badge { width: 42px; height: 42px; border-radius: var(--radius-sm, 8px); background-color: var(--accent-primary, #fafafa); color: var(--accent-ink, #09090b); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: center; flex-shrink: 0; } .ds-event-info { min-width: 0; } .ds-event-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; } .ds-event-name { font-size: 0.875rem; font-weight: 600; color: var(--ink-primary, #fafafa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-example-tag { font-size: 0.6875rem; font-weight: 600; color: var(--ink-secondary, #a1a1aa); background-color: var(--bg-subtle, #1c1c21); border: 1px solid var(--border-subtle, #222228); border-radius: 999px; padding: 1px 7px; flex-shrink: 0; } .ds-event-meta { font-size: 0.75rem; color: var(--ink-secondary, #a1a1aa); margin: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-event-right { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; } .ds-event-primary-stat { font-size: 0.8125rem; font-weight: 600; color: var(--ink-primary, #fafafa); } .ds-event-secondary-stat { font-size: 0.75rem; color: var(--ink-secondary, #a1a1aa); margin-top: 1px; }"
+    },
+    {
+      "name": "Inline Status Alerts",
+      "kind": "custom",
+      "refersTo": "alert-error",
+      "description": "Translucent dark-surface error and confirmation glass banners with 1px semantic borders.",
+      "html": "<div class=\"ds-alert-stack\"><div class=\"ds-alert-error\" role=\"alert\"><svg class=\"ds-alert-error-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/></svg><span>PIN incorreto. Verifique os 4 dígitos e tente novamente.</span></div><div class=\"ds-alert-success\" role=\"status\"><svg class=\"ds-alert-success-icon\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg><span><strong>Acesso confirmado.</strong> Sua reserva continua ativa.</span></div></div>",
+      "css": ".ds-alert-stack { display: flex; flex-direction: column; gap: 10px; font-family: Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif; } .ds-alert-error { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border-radius: var(--radius-md, 10px); background-color: var(--state-error-bg, rgba(239, 68, 68, 0.12)); border: 1px solid var(--state-error-border, rgba(248, 113, 113, 0.35)); color: var(--state-error-ink, #fecaca); font-size: 0.8125rem; line-height: 1.45; } .ds-alert-error-icon { flex-shrink: 0; margin-top: 1px; color: var(--state-error, #f87171); } .ds-alert-success { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; border-radius: var(--radius-md, 10px); background-color: var(--state-success-bg, rgba(34, 197, 94, 0.12)); border: 1px solid var(--state-success-border, rgba(74, 222, 128, 0.32)); color: var(--state-success-ink, #bbf7d0); font-size: 0.875rem; line-height: 1.45; } .ds-alert-success-icon { flex-shrink: 0; margin-top: 1px; color: var(--state-success, #4ade80); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Monocromo Puro",
+    "overview": "Ingresso Livre is a customer-facing ticketing storefront crafted at the precision bar of Sympla, Shotgun, Stripe Checkout, Linear, and Vercel. Buyers land directly from shared event links ready to inspect tickets and complete purchase; the dark obsidian stage acts like a calm, high-contrast nocturnal box office where the interface stays strictly achromatic so the Ingresso Livre brand icon feels native and every event's artwork stands out without chromatic collision.\n\nThe visual world layers tight charcoal elevation steps (`#09090b` canvas, `#0c0c0f` navigation, `#121215` working cards, `#0a0a0d` recessed input wells) separated by crisp `1px` graphite hairlines (`#222228`, `#2e2e36`, `#4a4a55`), anchored by pure white (`#fafafa`) primary actions with obsidian ink (`#09090b`). Authentication flows across focused, single-responsibility step routes (`/entrar`, `/entrar/pin`, `/cadastro/verificar`, `/cadastro/nome`, `/cadastro/pin`, `/recuperar-pin`), explicitly refusing cluttered all-in-one auth modals, decorative brand accents, neon dark-mode glows, and premature billing questions before checkout.",
+    "keyCharacteristics": [
+      "Deep obsidian canvas (`#09090b`) layered beneath subtle charcoal card surfaces (`#121215`) and recessed input wells (`#0a0a0d`).",
+      "Pure white primary actions (`#fafafa`) paired with obsidian ink (`#09090b`) so every screen carries one unmistakable focal point without chromatic noise.",
+      "Tight `1px` graphite hairline hierarchy (`#222228`, `#2e2e36`, `#4a4a55`) combined with dark ambient card depth.",
+      "Tabular Inter typography so Brazilian phone numbers (`+55`), 4-digit PINs, 6-digit verification codes, step counters, and ticket totals align without jitter.",
+      "Link-aware event summary strip paired directly above a single-column `440px` step card with inline progress tracking and recessed contact confirmation chips."
+    ],
+    "rules": [
+      {
+        "name": "The Pure Monochrome Authority Rule",
+        "body": "Reserve color strictly for semantic feedback (error, success, warning), third-party OAuth logos, and event artwork. Every chrome surface, hairline, typography step, and primary CTA stays strictly achromatic (`#09090b` to `#fafafa`). Audit test: hide event imagery and OAuth marks and verify the entire chrome reads in pure neutral grayscale.",
+        "section": "colors"
+      },
+      {
+        "name": "The Recessed Well Rule",
+        "body": "Interactive entry surfaces (`.inputShell`, `CodeInput` cells, `.segmented` tracks, and `.contactChip`) step darker (`#0a0a0d`) than their host `.card` (`#121215`) so buyers read inputs as recessed slots carved into the card rather than floating boxes competing with primary buttons.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Precision Rule",
+        "body": "Apply `font-variant-numeric: tabular-nums` to every numeric input, `+55` phone prefix, 4/6-digit `CodeInput` cell, `ContactChip` value, step tracker counter (`1/3`), resend countdown (`Reenviar em 30s`), reservation stat, and confirmation value so digits never shift width during live entry or ticking timers.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-Over-Glow Rule",
+        "body": "Never add luminous colored drop shadows or outer glows around dark-mode cards or buttons. Define surface edges with `1px` graphite hairlines (`#222228` for containers, `#2e2e36` for interactive controls) and reserve translucent focus rings (`rgba(250, 250, 250, 0.16)`) strictly for active keyboard/input focus.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the Monocromo Puro tonal stack (`#09090b` canvas, `#0c0c0f` nav, `#121215` card surface, `#0a0a0d` recessed input wells) separated by `1px` graphite borders (`#222228` / `#2e2e36` / `#4a4a55`).",
+      "Do use `#fafafa` (`--accent-primary`) with `#09090b` (`--accent-ink`) for primary submit buttons so every screen maintains high-contrast monochrome authority.",
+      "Do keep `font-variant-numeric: tabular-nums` on `+55` phone fields, 4/6-digit `CodeInput` slots, `ContactChip` values, step counters, cooldown timers, ticket counts, and prices.",
+      "Do keep multi-step auth screens focused on one task per route, anchoring buyer context with `ContactChip`, `stepProgress`, and the sibling `eventStrip` when `?event=...` is present.",
+      "Do keep interactive controls at touch-safe heights (`44px–54px`) and honor `prefers-reduced-motion: reduce` across all transitions and animations.",
+      "Do use inline rounded-stroke SVGs (`1.8–2.2` stroke width on a `24×24` viewBox) for UI iconography while keeping `/brand-icon.png` as the canonical Ingresso Livre top-bar mark."
+    ],
+    "donts": [
+      "Don't introduce colored brand accents, gradients, or neon glows on chrome surfaces, buttons, or cards; let event artwork carry color.",
+      "Don't place nested shadows on internal elements like `ContactChip`, inputs, alerts, or secondary buttons; keep them flat with hairline borders.",
+      "Don't add decorative eyebrows, kickers, or promotional banners above step headings that push core inputs below the fold on `390×844` mobile screens.",
+      "Don't request CPF or address during `/cadastro/*` steps; defer billing and personal details to checkout and profile.",
+      "Don't use system emoji or raw glyph characters in place of inline SVG icons."
+    ]
+  }
+}
