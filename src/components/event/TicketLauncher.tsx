@@ -1,10 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
-  CheckIcon,
+  CheckCircleIcon,
   CloseIcon,
   MinusIcon,
   PlusIcon,
@@ -20,10 +27,12 @@ import {
   type TicketBatch,
   type WristbandColor,
 } from "@/lib/event-api";
+import { pop, shake } from "@/lib/feedback";
 import styles from "./TicketLauncher.module.css";
 
 const SELECTION_KEY = "il_ticket_selection_v1";
 const DEFAULT_CATEGORY = "Ingressos";
+const CLOSE_FALLBACK_MS = 400;
 
 interface StoredSelection {
   slug: string;
@@ -42,6 +51,8 @@ type LoadState =
   | { status: "loading" }
   | { status: "ready"; batches: TicketBatch[] }
   | { status: "error"; message: string };
+
+type Toast = { id: number; message: string; tone: "success" | "error" };
 
 function readSelection(slug: string): Record<string, number> {
   try {
@@ -67,7 +78,6 @@ function writeSelection(selection: StoredSelection) {
   }
 }
 
-/** Groups by category; "Promoções"-style sections keep API order. */
 function groupBatches(batches: TicketBatch[]) {
   const groups = new Map<string, TicketBatch[]>();
   for (const batch of batches) {
@@ -84,7 +94,7 @@ function wristbandFor(batch: TicketBatch, index: number): WristbandColor {
   return WRISTBAND_COLORS[index % WRISTBAND_COLORS.length];
 }
 
-function statusTag(batch: TicketBatch): string | null {
+function unavailableLabel(batch: TicketBatch): string {
   switch (batch.status) {
     case "sold_out":
       return "Esgotado";
@@ -92,10 +102,21 @@ function statusTag(batch: TicketBatch): string | null {
       return batch.salesStartAt
         ? `Abre em ${formatDateShort(batch.salesStartAt)}`
         : "Em breve";
-    case "closed":
-      return "Encerrado";
     default:
-      return null;
+      return "Encerrado";
+  }
+}
+
+function unavailableReason(batch: TicketBatch): string {
+  switch (batch.status) {
+    case "sold_out":
+      return `${batch.ticketName} esgotou`;
+    case "upcoming":
+      return batch.salesStartAt
+        ? `Esse lote abre em ${formatDateShort(batch.salesStartAt)}`
+        : "Esse lote ainda não abriu";
+    default:
+      return "As vendas desse lote foram encerradas";
   }
 }
 
@@ -107,14 +128,37 @@ export function TicketLauncher({
 }: TicketLauncherProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const continueRef = useRef<HTMLButtonElement>(null);
+  const shareRef = useRef<HTMLButtonElement>(null);
   const loadingRef = useRef(false);
   const toastTimer = useRef<number | undefined>(undefined);
+  const closeTimer = useRef<number | undefined>(undefined);
 
   const [load, setLoad] = useState<LoadState>({ status: "idle" });
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [navigating, setNavigating] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  const showToast = useCallback(
+    (message: string, tone: Toast["tone"] = "success") => {
+      setToast({ id: Date.now(), message, tone });
+      window.clearTimeout(toastTimer.current);
+      toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+    },
+    [],
+  );
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(toastTimer.current);
+      window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
 
   const fetchCatalog = useCallback(async () => {
     if (loadingRef.current) return;
@@ -152,43 +196,28 @@ export function TicketLauncher({
   const openSheet = useCallback(() => {
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
+    window.clearTimeout(closeTimer.current);
+    setClosing(false);
+    setToast(null);
     dialog.showModal();
-    // Land focus on the title (not the close button) so the sheet opens
-    // without a stray focus ring; Tab still reaches every control.
+    setOpen(true);
     titleRef.current?.focus({ preventScroll: true });
     if (load.status === "idle" || load.status === "error") void fetchCatalog();
   }, [load.status, fetchCatalog]);
 
-  const closeSheet = useCallback(() => {
+  const finishClose = useCallback(() => {
+    window.clearTimeout(closeTimer.current);
     dialogRef.current?.close();
+    setClosing(false);
+    setOpen(false);
   }, []);
 
-  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
-
-  const showToast = (message: string) => {
-    setToast(message);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2400);
-  };
-
-  const handleShare = async () => {
-    const url = window.location.href.split("#")[0];
-    const shareData = { title: eventName, text: `${eventName} · ${scheduleLabel}`, url };
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share(shareData);
-        return;
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      showToast("Link do evento copiado");
-    } catch {
-      showToast("Não foi possível copiar o link");
-    }
-  };
+  /** Slide the sheet away, then close the dialog. */
+  const requestClose = useCallback(() => {
+    if (!dialogRef.current?.open || closing) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(finishClose, CLOSE_FALLBACK_MS);
+  }, [closing, finishClose]);
 
   const batches = load.status === "ready" ? load.batches : [];
   const groups = useMemo(() => groupBatches(batches), [batches]);
@@ -208,20 +237,48 @@ export function TicketLauncher({
     return { qty, totalCents };
   }, [batches, quantities]);
 
+  const findInSheet = (selector: string) =>
+    dialogRef.current?.querySelector(selector) ?? null;
+
   const changeQty = (batch: TicketBatch, delta: number) => {
-    setQuantities((prev) => {
-      const next = Math.max(
-        0,
-        Math.min(batch.maxPerOrder, (prev[batch.id] ?? 0) + delta),
+    const current = quantities[batch.id] ?? 0;
+    const next = current + delta;
+    const stepper = findInSheet(`[data-batch="${batch.id}"] [data-stepper]`);
+
+    if (next < 0) {
+      shake(stepper);
+      return;
+    }
+    if (next > batch.maxPerOrder) {
+      shake(stepper);
+      showToast(
+        `Máximo de ${batch.maxPerOrder} ${batch.ticketName} por pedido`,
+        "error",
       );
+      return;
+    }
+
+    setQuantities((prev) => {
       const updated = { ...prev, [batch.id]: next };
       if (next === 0) delete updated[batch.id];
       return updated;
     });
+    pop(findInSheet(`[data-batch="${batch.id}"] [data-qty]`));
+    pop(findInSheet("[data-total]"));
+  };
+
+  const handleUnavailable = (batch: TicketBatch) => {
+    shake(findInSheet(`[data-batch="${batch.id}"] [data-status]`));
+    showToast(unavailableReason(batch), "error");
   };
 
   const handleContinue = () => {
-    if (summary.qty === 0) return;
+    if (navigating) return;
+    if (summary.qty === 0) {
+      shake(continueRef.current);
+      showToast("Escolha pelo menos 1 ingresso para continuar", "error");
+      return;
+    }
     const items = Object.entries(quantities)
       .filter(([, qty]) => qty > 0)
       .map(([batchId, qty]) => ({ batchId, qty }));
@@ -240,11 +297,55 @@ export function TicketLauncher({
     );
   };
 
+  const handleShare = async () => {
+    const url = window.location.href.split("#")[0];
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: eventName,
+          text: `${eventName} · ${scheduleLabel}`,
+          url,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      pop(shareRef.current);
+      showToast("Link do evento copiado");
+    } catch {
+      shake(shareRef.current);
+      showToast("Não foi possível copiar o link", "error");
+    }
+  };
+
+  const toastNode = toast && (
+    <span
+      key={toast.id}
+      className={[
+        styles.toastInner,
+        toast.tone === "error" ? styles.toastError : styles.toastSuccess,
+      ].join(" ")}
+    >
+      {toast.tone === "error" ? (
+        <AlertCircleIcon width={16} height={16} />
+      ) : (
+        <CheckCircleIcon width={16} height={16} />
+      )}
+      {toast.message}
+    </span>
+  );
+
+  let cardIndex = 0;
+
   return (
     <>
       <div className={styles.bar}>
         <div className={styles.barInner}>
           <button
+            ref={shareRef}
             type="button"
             className={styles.shareBtn}
             onClick={() => void handleShare()}
@@ -267,37 +368,46 @@ export function TicketLauncher({
       </div>
 
       <div className={styles.toast} role="status" aria-live="polite">
-        {toast && <span className={styles.toastInner}>{toast}</span>}
+        {!open && toastNode}
       </div>
 
       <dialog
         ref={dialogRef}
-        className={styles.sheet}
+        className={[styles.sheet, closing ? styles.sheetClosing : ""]
+          .filter(Boolean)
+          .join(" ")}
         aria-labelledby="ingressos-titulo"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) closeSheet();
+        onCancel={(e) => {
+          e.preventDefault();
+          requestClose();
+        }}
+        onClose={() => setOpen(false)}
+        onClick={(e: MouseEvent<HTMLDialogElement>) => {
+          if (e.target === e.currentTarget) requestClose();
         }}
       >
-        <div className={styles.sheetPanel}>
+        <div
+          ref={panelRef}
+          className={styles.sheetPanel}
+          onAnimationEnd={(e) => {
+            if (closing && e.target === panelRef.current) finishClose();
+          }}
+        >
           <span className={styles.grabber} aria-hidden="true" />
           <header className={styles.sheetHead}>
-            <div className={styles.sheetHeadText}>
-              <h2
-                id="ingressos-titulo"
-                ref={titleRef}
-                tabIndex={-1}
-                className={styles.sheetTitle}
-              >
-                Escolha seus ingressos
-              </h2>
-              <p className={styles.sheetSub}>
-                {eventName} · {scheduleLabel}
-              </p>
-            </div>
+            <h2
+              id="ingressos-titulo"
+              ref={titleRef}
+              tabIndex={-1}
+              className={styles.sheetTitle}
+            >
+              Ingressos
+              {isExample && <span className={styles.exampleTag}>Exemplo</span>}
+            </h2>
             <button
               type="button"
               className={styles.closeBtn}
-              onClick={closeSheet}
+              onClick={requestClose}
               aria-label="Fechar"
             >
               <CloseIcon />
@@ -320,7 +430,7 @@ export function TicketLauncher({
             )}
 
             {load.status === "error" && (
-              <div className={styles.errorBox} role="alert">
+              <div className={`${styles.errorBox} il-shake`} role="alert">
                 <AlertCircleIcon className={styles.errorIcon} />
                 <div className={styles.errorText}>
                   <p>{load.message}</p>
@@ -337,8 +447,7 @@ export function TicketLauncher({
 
             {load.status === "ready" && batches.length === 0 && (
               <p className={styles.emptyText}>
-                Nenhum lote à venda no momento. Volte mais tarde ou siga o
-                produtor para saber quando abrir.
+                Nenhum lote à venda no momento.
               </p>
             )}
 
@@ -349,16 +458,18 @@ export function TicketLauncher({
                   <ul className={styles.batchList}>
                     {group.items.map((batch) => {
                       const qty = quantities[batch.id] ?? 0;
-                      const tag = statusTag(batch);
                       const available = batch.status === "available";
                       const label = `${batch.ticketName}, ${batch.batchLabel}`;
                       const color = wristbandFor(
                         batch,
                         colorIndex.get(batch.id) ?? 0,
                       );
+                      const delay = `${Math.min(cardIndex++, 8) * 45}ms`;
                       return (
                         <li
                           key={batch.id}
+                          data-batch={batch.id}
+                          style={{ animationDelay: delay }}
                           className={[
                             styles.card,
                             !available ? styles.cardOff : "",
@@ -366,13 +477,16 @@ export function TicketLauncher({
                           ]
                             .filter(Boolean)
                             .join(" ")}
+                          onClick={
+                            available ? undefined : () => handleUnavailable(batch)
+                          }
                         >
                           <div className={styles.cardHead}>
                             <img
                               src={`/assets/ingressos/ingresso-${color}.svg`}
                               alt=""
-                              width={44}
-                              height={44}
+                              width={40}
+                              height={40}
                               className={styles.wristband}
                             />
                             <div className={styles.cardTitleBlock}>
@@ -386,48 +500,39 @@ export function TicketLauncher({
                               )}
                             </div>
                             <span className={styles.price}>
-                              {formatBRL(batch.priceCents)}
+                              {formatBRL(batch.priceCents + batch.feeCents)}
                             </span>
                           </div>
 
-                          {batch.description && (
-                            <p className={styles.cardDesc}>
-                              {batch.description}
+                          {batch.perks && batch.perks.length > 0 && available && (
+                            <p className={styles.perks}>
+                              {batch.perks.join(" · ")}
                             </p>
                           )}
 
-                          {batch.perks && batch.perks.length > 0 && (
-                            <ul className={styles.perks}>
-                              {batch.perks.map((perk) => (
-                                <li key={perk} className={styles.perk}>
-                                  <CheckIcon className={styles.perkIcon} />
-                                  {perk}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-
                           <div className={styles.cardFoot}>
-                            <div className={styles.cardMeta}>
-                              <span>Lote: {batch.batchLabel}</span>
-                              {batch.feeCents > 0 && available && (
-                                <span className={styles.fee}>
-                                  + {formatBRL(batch.feeCents)} de taxa
-                                </span>
-                              )}
-                            </div>
+                            <span className={styles.cardMeta}>
+                              {/^lote\b/i.test(batch.batchLabel)
+                                ? batch.batchLabel
+                                : `Lote: ${batch.batchLabel}`}
+                            </span>
 
                             {available ? (
                               <div
                                 className={styles.stepper}
                                 role="group"
                                 aria-label={`Quantidade de ${label}`}
+                                data-stepper
                               >
                                 <button
                                   type="button"
-                                  className={styles.stepBtn}
+                                  className={[
+                                    styles.stepBtn,
+                                    qty === 0 ? styles.stepBtnIdle : "",
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" ")}
                                   onClick={() => changeQty(batch, -1)}
-                                  disabled={qty === 0}
                                   aria-label={`Remover um ingresso ${label}`}
                                 >
                                   <MinusIcon width={18} height={18} />
@@ -435,6 +540,7 @@ export function TicketLauncher({
                                 <output
                                   className={styles.stepQty}
                                   aria-live="polite"
+                                  data-qty
                                 >
                                   {qty}
                                 </output>
@@ -442,14 +548,15 @@ export function TicketLauncher({
                                   type="button"
                                   className={`${styles.stepBtn} ${styles.stepBtnAdd}`}
                                   onClick={() => changeQty(batch, 1)}
-                                  disabled={qty >= batch.maxPerOrder}
                                   aria-label={`Adicionar um ingresso ${label}`}
                                 >
                                   <PlusIcon width={18} height={18} />
                                 </button>
                               </div>
                             ) : (
-                              <span className={styles.statusTag}>{tag}</span>
+                              <span className={styles.statusTag} data-status>
+                                {unavailableLabel(batch)}
+                              </span>
                             )}
                           </div>
                         </li>
@@ -460,33 +567,44 @@ export function TicketLauncher({
               ))}
           </div>
 
+          <div className={styles.sheetToast} role="status" aria-live="polite">
+            {open && toastNode}
+          </div>
+
           <footer className={styles.sheetFoot}>
-            {isExample && (
-              <p className={styles.exampleNote}>
-                Valores de exemplo — nenhuma cobrança é feita no modo de
-                demonstração.
-              </p>
-            )}
             <div className={styles.summary}>
               <span className={styles.summaryCount}>
                 {summary.qty === 0
-                  ? "Nenhum ingresso selecionado"
+                  ? "Nenhum ingresso"
                   : summary.qty === 1
-                    ? "1 ingresso · taxas inclusas"
-                    : `${summary.qty} ingressos · taxas inclusas`}
+                    ? "1 ingresso"
+                    : `${summary.qty} ingressos`}
+                <span className={styles.summaryNote}> · taxas inclusas</span>
               </span>
-              <span className={styles.summaryTotal}>
+              <span className={styles.summaryTotal} data-total>
                 {formatBRL(summary.totalCents)}
               </span>
             </div>
             <button
+              ref={continueRef}
               type="button"
-              className={styles.continueBtn}
+              className={[
+                styles.continueBtn,
+                summary.qty === 0 ? styles.continueIdle : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               onClick={handleContinue}
-              disabled={summary.qty === 0 || navigating}
+              aria-disabled={summary.qty === 0 || navigating}
             >
-              {navigating && <SpinnerIcon className={styles.spin} />}
-              Continuar
+              {navigating ? (
+                <>
+                  <SpinnerIcon className={styles.spin} />
+                  Indo para o login…
+                </>
+              ) : (
+                "Continuar"
+              )}
             </button>
           </footer>
         </div>

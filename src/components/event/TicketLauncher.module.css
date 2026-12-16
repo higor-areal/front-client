@@ -37,8 +37,8 @@
 
 .shareBtn {
   flex-shrink: 0;
-  width: 56px;
-  height: 56px;
+  width: var(--btn-h);
+  height: var(--btn-h);
   border-radius: 14px;
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
@@ -58,12 +58,12 @@
 
 .barCta {
   flex: 1;
-  height: 56px;
+  height: var(--btn-h);
   border: none;
   border-radius: 14px;
   background-color: var(--accent-primary);
   color: var(--accent-ink);
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   letter-spacing: -0.01em;
   transition:
@@ -100,14 +100,74 @@
 }
 
 .toastInner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 9px 14px;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-default);
   box-shadow: var(--shadow-card);
-  animation: fadeUp 260ms var(--ease-out-expo);
+  animation: toastIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.toastSuccess svg {
+  color: var(--state-success);
+}
+
+.toastError {
+  color: var(--state-error-ink);
+  background-color: #2a1416;
+  border-color: var(--state-error-border);
+  animation:
+    toastIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    il-shake-local 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 120ms;
+}
+
+.toastError svg {
+  color: var(--state-error);
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes il-shake-local {
+  20%,
+  80% {
+    transform: translateX(3px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-5px);
+  }
+  40%,
+  60% {
+    transform: translateX(5px);
+  }
+}
+
+/* Toast shown inside the open sheet, floating above the footer */
+.sheetToast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--sheet-foot-h, 132px) + 10px);
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
 }
 
 @keyframes fadeUp {
@@ -137,22 +197,50 @@
 
 .sheet[open] {
   display: flex;
-  animation: sheetIn 360ms var(--ease-out-expo);
+}
+
+.sheet[open] .sheetPanel {
+  transform-origin: 50% 100%;
+  animation: sheetStretchIn 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sheetClosing[open] .sheetPanel {
+  animation: sheetSlideOut 260ms cubic-bezier(0.55, 0, 0.75, 0.2) both;
 }
 
 .sheet::backdrop {
   background-color: rgba(4, 4, 6, 0.72);
-  animation: fadeIn 260ms var(--ease-out-expo);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: fadeIn 300ms var(--ease-out-expo) both;
 }
 
-@keyframes sheetIn {
-  from {
+.sheetClosing::backdrop {
+  animation: fadeOut 260ms ease-in both;
+}
+
+/* Desktop: rises, overshoots with a soft vertical stretch, settles */
+@keyframes sheetStretchIn {
+  0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.985);
+    transform: translateY(48px) scale(0.94, 0.9);
   }
-  to {
+  55% {
     opacity: 1;
+    transform: translateY(-6px) scale(1.01, 1.035);
+  }
+  78% {
+    transform: translateY(2px) scale(0.998, 0.992);
+  }
+  100% {
     transform: none;
+  }
+}
+
+@keyframes sheetSlideOut {
+  to {
+    opacity: 0;
+    transform: translateY(36px) scale(0.96, 0.94);
   }
 }
 
@@ -165,7 +253,14 @@
   }
 }
 
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
 .sheetPanel {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -183,7 +278,7 @@
 
 .sheetHead {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 20px 20px 8px;
@@ -194,9 +289,23 @@
 }
 
 .sheetTitle {
-  font-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-price);
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.exampleTag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-secondary);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
 }
 
 .sheetTitle:focus {
@@ -205,7 +314,7 @@
 
 .sheetSub {
   margin-top: 2px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -215,8 +324,8 @@
 
 .closeBtn {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: var(--tile);
+  height: var(--tile);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background-color: var(--bg-surface);
@@ -249,7 +358,7 @@
 }
 
 .groupTitle {
-  font-size: 1.125rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   letter-spacing: -0.01em;
   margin-bottom: 12px;
@@ -263,11 +372,23 @@
 }
 
 .card {
-  padding: 16px;
+  animation: cardIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  padding: 14px 14px 12px 16px;
   border-radius: var(--radius-xl);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   transition: border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .cardSelected {
@@ -276,14 +397,14 @@
 
 .cardHead {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: var(--tile) minmax(0, 1fr) auto;
   align-items: start;
   gap: 12px;
 }
 
 .wristband {
-  width: 44px;
-  height: 44px;
+  width: var(--tile);
+  height: var(--tile);
   display: block;
 }
 
@@ -295,56 +416,33 @@
 }
 
 .cardTitle {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 600;
 }
 
 .cardSub {
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   color: var(--ink-secondary);
 }
 
 .price {
   padding-top: 3px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.cardDesc {
-  margin: 12px 0 0 56px;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--ink-secondary);
-}
-
 .perks {
-  list-style: none;
-  margin: 12px 0 0 56px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.perk {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 0.875rem;
-  color: var(--ink-primary);
-}
-
-.perkIcon {
-  flex-shrink: 0;
-  margin-top: 3px;
+  margin: 8px 0 0 calc(var(--tile) + 12px);
+  font-size: var(--fs-meta);
   color: var(--ink-secondary);
 }
 
 .cardFoot {
-  margin-top: 14px;
+  margin-top: 8px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -352,14 +450,22 @@
 .cardMeta {
   display: flex;
   flex-direction: column;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   color: var(--ink-primary);
 }
 
 .fee {
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.cardOff {
+  cursor: pointer;
+}
+
+.cardOff .cardFoot {
+  margin-top: 4px;
 }
 
 .cardOff .wristband,
@@ -377,7 +483,7 @@
   flex-shrink: 0;
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   font-weight: 600;
   color: var(--ink-secondary);
   background-color: var(--bg-subtle);
@@ -396,8 +502,8 @@
 }
 
 .stepBtn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border: none;
   border-radius: var(--radius-md);
   background: transparent;
@@ -414,23 +520,24 @@
   background-color: var(--bg-subtle);
 }
 
-.stepBtn:disabled {
+.stepBtnIdle {
   color: var(--border-strong);
 }
 
-.stepBtnAdd:not(:disabled) {
+.stepBtnAdd {
   background-color: var(--accent-primary);
   color: var(--accent-ink);
 }
 
-.stepBtnAdd:hover:not(:disabled) {
+.stepBtnAdd:hover {
   background-color: var(--accent-hover);
 }
 
 .stepQty {
+  display: inline-block;
   min-width: 28px;
   text-align: center;
-  font-size: 1.0625rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -455,8 +562,8 @@
 }
 
 .skeletonThumb {
-  width: 44px;
-  height: 44px;
+  width: var(--tile);
+  height: var(--tile);
   border-radius: var(--radius-md);
   background-color: var(--bg-subtle);
   animation: pulse 1.4s ease-in-out infinite;
@@ -502,7 +609,7 @@
   background-color: var(--state-error-bg);
   border: 1px solid var(--state-error-border);
   color: var(--state-error-ink);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   line-height: 1.5;
 }
 
@@ -524,7 +631,7 @@
   background: transparent;
   padding: 0;
   color: var(--ink-primary);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -532,7 +639,7 @@
 
 .emptyText {
   margin-top: 20px;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   color: var(--ink-secondary);
 }
 
@@ -546,7 +653,7 @@
 
 .exampleNote {
   margin-bottom: 10px;
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   color: var(--ink-muted);
 }
 
@@ -558,13 +665,21 @@
   margin-bottom: 12px;
 }
 
+.summaryNote {
+  color: var(--ink-muted);
+}
+
+.summaryTotal {
+  display: inline-block;
+}
+
 .summaryCount {
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   color: var(--ink-secondary);
 }
 
 .summaryTotal {
-  font-size: 1.25rem;
+  font-size: var(--fs-price);
   font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -572,12 +687,12 @@
 
 .continueBtn {
   width: 100%;
-  height: 56px;
+  height: var(--btn-h);
   border: none;
   border-radius: 14px;
   background-color: var(--accent-primary);
   color: var(--accent-ink);
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -597,8 +712,13 @@
   transform: translateY(1px);
 }
 
-.continueBtn:disabled {
-  opacity: 0.4;
+.continueIdle {
+  background-color: var(--bg-subtle);
+  color: var(--ink-muted);
+}
+
+.continueIdle:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
 }
 
 .spin {
@@ -620,16 +740,33 @@
     max-height: 92dvh;
   }
 
-  .sheet[open] {
-    animation-name: sheetUp;
+  .sheet[open] .sheetPanel {
+    animation-name: sheetUpStretch;
+    animation-duration: 600ms;
   }
 
-  @keyframes sheetUp {
-    from {
-      transform: translateY(100%);
+  .sheetClosing[open] .sheetPanel {
+    animation-name: sheetDownOut;
+  }
+
+  @keyframes sheetUpStretch {
+    0% {
+      transform: translateY(100%) scaleY(0.96);
     }
-    to {
+    58% {
+      transform: translateY(-10px) scaleY(1.03);
+    }
+    80% {
+      transform: translateY(3px) scaleY(0.995);
+    }
+    100% {
       transform: none;
+    }
+  }
+
+  @keyframes sheetDownOut {
+    to {
+      transform: translateY(100%);
     }
   }
 
