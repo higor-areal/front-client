@@ -28,7 +28,7 @@ import {
   isSlotsComplete,
   joinSlots,
 } from "../CodeInput";
-import { AuthShell, AuthSuccessPanel, ContactChip } from "../AuthShell";
+import { AuthShell, AuthSuccessPanel } from "../AuthShell";
 import styles from "../AuthShell.module.css";
 
 interface LoginPinStepProps {
@@ -75,12 +75,12 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
   const displayContact =
     channel === "whatsapp" ? `+55 ${contact}` : contact;
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const submitPin = async (pinValue: string) => {
+    if (submitting) return;
     setPinError(null);
     setFormError(null);
 
-    if (!isSlotsComplete(pinSlots)) {
+    if (pinValue.length < 4) {
       setPinError("Digite os 4 dígitos do seu PIN.");
       return;
     }
@@ -90,7 +90,7 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
       const result = await loginWithPin({
         channel,
         identifier: contact,
-        pin: joinSlots(pinSlots),
+        pin: pinValue,
         eventRef: eventContext?.ref,
       });
 
@@ -119,6 +119,15 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
     }
   };
 
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isSlotsComplete(pinSlots)) {
+      setPinError("Digite os 4 dígitos do seu PIN.");
+      return;
+    }
+    void submitPin(joinSlots(pinSlots));
+  };
+
   if (!ready) return null;
 
   return (
@@ -136,13 +145,15 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
       ) : (
         <>
           <h1 className={styles.heading}>Digite seu PIN</h1>
-          <p className={styles.subtitle}>
-            {eventContext
-              ? "Informe seu PIN de 4 dígitos para seguir ao pagamento."
-              : "Informe seu PIN de 4 dígitos para acessar sua conta."}
+          <p className={styles.contactLine}>
+            <span className={styles.contactValue}>{displayContact}</span>
+            <span className={styles.contactSep} aria-hidden="true">
+              ·
+            </span>
+            <Link href={entryHref} className={styles.inlineLink}>
+              Trocar
+            </Link>
           </p>
-
-          <ContactChip displayValue={displayContact} editHref={entryHref} />
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             {formError && (
@@ -153,33 +164,9 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
             )}
 
             <div className={styles.field}>
-              <div className={styles.labelRow}>
-                <label htmlFor="login-pin-0" className={styles.label}>
-                  PIN de 4 dígitos
-                </label>
-                <div className={styles.labelActions}>
-                  <button
-                    type="button"
-                    className={`${styles.textBtn} ${styles.textBtnMuted}`}
-                    onClick={() => setShowPin((prev) => !prev)}
-                    aria-label={
-                      showPin
-                        ? "Ocultar dígitos do PIN"
-                        : "Mostrar dígitos do PIN"
-                    }
-                  >
-                    {showPin ? (
-                      <EyeOffIcon width={14} height={14} />
-                    ) : (
-                      <EyeIcon width={14} height={14} />
-                    )}
-                    <span>{showPin ? "Ocultar" : "Mostrar"}</span>
-                  </button>
-                  <Link href={recoverHref} className={styles.textBtn}>
-                    Esqueci meu PIN
-                  </Link>
-                </div>
-              </div>
+              <label htmlFor="login-pin-0" className={styles.srOnly}>
+                PIN de 4 dígitos
+              </label>
 
               <CodeInput
                 idPrefix="login-pin"
@@ -189,6 +176,9 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
                   setPinSlots(next);
                   if (pinError) setPinError(null);
                   if (formError) setFormError(null);
+                }}
+                onComplete={(code) => {
+                  void submitPin(code);
                 }}
                 masked={!showPin}
                 disabled={submitting}
@@ -217,6 +207,30 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
               </span>
             </button>
           </form>
+
+          <div className={styles.utilityRow}>
+            <button
+              type="button"
+              className={styles.utilityBtn}
+              onClick={() => setShowPin((prev) => !prev)}
+              aria-label={
+                showPin ? "Ocultar dígitos do PIN" : "Mostrar dígitos do PIN"
+              }
+            >
+              {showPin ? (
+                <EyeOffIcon width={14} height={14} />
+              ) : (
+                <EyeIcon width={14} height={14} />
+              )}
+              <span>{showPin ? "Ocultar PIN" : "Mostrar PIN"}</span>
+            </button>
+            <span className={styles.utilityDot} aria-hidden="true">
+              ·
+            </span>
+            <Link href={recoverHref} className={styles.utilityBtn}>
+              Esqueci meu PIN
+            </Link>
+          </div>
         </>
       )}
     </AuthShell>

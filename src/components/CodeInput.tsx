@@ -20,6 +20,7 @@ interface CodeInputProps {
   length: 4 | 6;
   slots: readonly string[];
   onChange: (nextSlots: string[]) => void;
+  onComplete?: (code: string) => void;
   masked?: boolean;
   disabled?: boolean;
   hasError?: boolean;
@@ -34,6 +35,7 @@ export function CodeInput({
   length,
   slots,
   onChange,
+  onComplete,
   masked = false,
   disabled = false,
   hasError = false,
@@ -57,6 +59,13 @@ export function CodeInput({
     refs.current[clamped]?.select();
   };
 
+  const commitAndMaybeComplete = (next: string[]) => {
+    onChange(next);
+    if (onComplete && isSlotsComplete(next)) {
+      onComplete(joinSlots(next));
+    }
+  };
+
   const handleChange = (index: number, raw: string) => {
     const onlyNums = raw.replace(/\D/g, "");
     const next = [...slots];
@@ -75,13 +84,13 @@ export function CodeInput({
       ) {
         next[index + offset] = onlyNums[offset];
       }
-      onChange(next);
+      commitAndMaybeComplete(next);
       focusSlot(Math.min(lastIndex, index + onlyNums.length));
       return;
     }
 
     next[index] = onlyNums;
-    onChange(next);
+    commitAndMaybeComplete(next);
     if (index < lastIndex) {
       focusSlot(index + 1);
     }
@@ -125,7 +134,7 @@ export function CodeInput({
     if (!pasted) return;
     event.preventDefault();
     const next = Array.from({ length }, (_, idx) => pasted[idx] ?? "");
-    onChange(next);
+    commitAndMaybeComplete(next);
     focusSlot(Math.min(lastIndex, pasted.length));
   };
 

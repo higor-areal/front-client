@@ -9,7 +9,10 @@ const inter = Inter({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Entrar — Ingresso Livre",
   description:
     "Acesse sua conta na Ingresso Livre com WhatsApp e PIN de 4 dígitos, e-mail ou Google para finalizar a compra de ingressos.",

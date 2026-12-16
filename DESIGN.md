@@ -160,20 +160,15 @@ components:
     textColor: "{colors.ink-primary}"
     rounded: "{rounded.sm}"
     height: "36px"
-  auth-card:
+  auth-stack:
+    width: "360px"
+  event-pill:
     backgroundColor: "{colors.bg-surface}"
-    rounded: "{rounded.xl}"
-    padding: "32px"
-    width: "440px"
-  event-strip:
-    backgroundColor: "{colors.bg-surface}"
-    rounded: "{rounded.lg}"
-    padding: "13px 16px"
-    width: "440px"
-  nav-bar:
-    backgroundColor: "{colors.bg-nav}"
-    height: "64px"
-    padding: "0 32px"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px"
+  top-bar:
+    height: "56px"
+    padding: "0 24px"
   alert-error:
     backgroundColor: "{colors.state-error-bg}"
     textColor: "{colors.state-error-ink}"
@@ -197,11 +192,11 @@ Ingresso Livre is a customer-facing ticketing storefront crafted at the precisio
 The visual world layers tight charcoal elevation steps (`#09090b` canvas, `#0c0c0f` navigation, `#121215` working cards, `#0a0a0d` recessed input wells) separated by crisp `1px` graphite hairlines (`#222228`, `#2e2e36`, `#4a4a55`), anchored by pure white (`#fafafa`) primary actions with obsidian ink (`#09090b`). Authentication flows across focused, single-responsibility step routes (`/entrar`, `/entrar/pin`, `/cadastro/verificar`, `/cadastro/nome`, `/cadastro/pin`, `/recuperar-pin`), explicitly refusing cluttered all-in-one auth modals, decorative brand accents, neon dark-mode glows, and premature billing questions before checkout.
 
 **Key Characteristics:**
-- Deep obsidian canvas (`#09090b`) layered beneath subtle charcoal card surfaces (`#121215`) and recessed input wells (`#0a0a0d`).
+- Open obsidian canvas (`#09090b`) with borderless centered `360px` step column — zero outer auth cards or full-width bordered navbars.
 - Pure white primary actions (`#fafafa`) paired with obsidian ink (`#09090b`) so every screen carries one unmistakable focal point without chromatic noise.
-- Tight `1px` graphite hairline hierarchy (`#222228`, `#2e2e36`, `#4a4a55`) combined with dark ambient card depth.
-- Tabular Inter typography so Brazilian phone numbers (`+55`), 4-digit PINs, 6-digit verification codes, step counters, and ticket totals align without jitter.
-- Link-aware event summary strip paired directly above a single-column `440px` step card with inline progress tracking and recessed contact confirmation chips.
+- Crisp charcoal controls (`#121215`) framed by `1px` graphite hairlines (`#222228`, `#2e2e36`, `#4a4a55`) and monochrome white focus rings (`rgba(250, 250, 250, 0.16)`).
+- Tabular Inter typography so Brazilian phone numbers (`+55`), 4-digit PINs, 6-digit verification codes, and ticket totals align without jitter.
+- Centered `40×40px` framed Ingresso Livre icon, single-line event pill (`Festival Horizonte · 2 ingressos`), quiet corner back navigation, and hairline step bars (`24×3px`).
 
 ## Colors
 
@@ -256,7 +251,7 @@ An achromatic dark obsidian-to-white tonal architecture where chromatic color ap
 
 ## Layout
 
-The application shell is a full-height flex column (`min-height: 100dvh`) pairing a fixed-height top bar (`.nav`) with a centered single-column workspace (`.main`). On viewports wider than `520px`, `.main` centers the optional sibling `.eventStrip` and primary `.card` vertically (`justify-content: center`) with a `16px` vertical gap and `28px 20px 40px` padding; both containers cap at `440px` maximum width so multi-step routes (`/entrar` -> `/entrar/pin` or `/cadastro/verificar` -> `/cadastro/nome` -> `/cadastro/pin` or `/recuperar-pin`) maintain steady visual alignment without horizontal jump.
+The application shell is a full-height flex column (`min-height: 100dvh`) pairing a borderless `56px` utility top bar (`.topBar` — corner `← Voltar` link/button and optional `24×3px` step progress bars) with an open-canvas centered column (`.stack`, `max-width: 360px`) directly over `#09090b`. No outer auth card box or full-width bordered navbar wraps the flow. Centered above each step heading sit the `40×40px` Ingresso Livre brand icon and an optional single-line `.eventLine` pill when arriving via `?event=...`. Multi-step routes (`/entrar` -> `/entrar/pin` or `/cadastro/verificar` -> `/cadastro/nome` -> `/cadastro/pin` or `/recuperar-pin`) maintain steady horizontal and vertical rhythm across both desktop and mobile (`<= 520px`).
 
 **Observed Breakpoints:**
 - `max-width: 520px` (`mobile-shell`): `.nav` compacts from `64px` (`0 32px` padding) to `56px` (`0 16px` padding); `.main` switches to `justify-content: flex-start` with `18px 16px 32px` padding and `12px` gap; `.card` tightens from `32px` padding (`16px` radius) to `24px 20px` (`12px` radius); `.heading` steps from `1.5rem` to `1.375rem`; `.eventStrip` tightens to `12px 14px`, shrinks `.eventBadge` from `42px` to `36px`, and wraps `.eventRight` into a full-width row beneath a `1px solid #222228` divider.

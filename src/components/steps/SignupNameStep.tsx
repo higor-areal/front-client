@@ -58,7 +58,7 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
 
     const cleaned = fullName.trim();
     if (cleaned.length < 2) {
-      setNameError("Informe seu nome para identificar seus ingressos.");
+      setNameError("Informe seu nome completo.");
       return;
     }
 
@@ -76,18 +76,13 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
       stepProgress={{ current: 2, total: 3 }}
     >
       <h1 className={styles.heading}>Qual é o seu nome?</h1>
-      <p className={styles.subtitle}>
-        Ele aparece nos seus ingressos. CPF e endereço só serão pedidos no
-        checkout.
-      </p>
+      <p className={styles.subtitle}>Como aparecerá nos seus ingressos.</p>
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.field}>
-          <div className={styles.labelRow}>
-            <label htmlFor="signup-name" className={styles.label}>
-              Nome completo
-            </label>
-          </div>
+          <label htmlFor="signup-name" className={styles.srOnly}>
+            Nome completo
+          </label>
           <div
             className={[
               styles.inputShell,
@@ -102,7 +97,7 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
               autoComplete="name"
               autoFocus
               className={styles.input}
-              placeholder="Como aparecerá no ingresso"
+              placeholder="Nome completo"
               value={fullName}
               aria-invalid={Boolean(nameError) || undefined}
               aria-describedby={nameError ? "signup-name-error" : undefined}

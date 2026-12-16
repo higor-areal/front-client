@@ -90,7 +90,7 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
     setFormError(null);
 
     if (!isSlotsComplete(pinSlots)) {
-      setPinError("Crie um PIN numérico de 4 dígitos.");
+      setPinError("Escolha 4 dígitos para seu PIN.");
       return;
     }
 
@@ -148,9 +148,9 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
         />
       ) : (
         <>
-          <h1 className={styles.heading}>Crie seu PIN de acesso</h1>
+          <h1 className={styles.heading}>Crie seu PIN</h1>
           <p className={styles.subtitle}>
-            Escolha 4 dígitos para entrar rapidamente nas suas próximas compras.
+            4 dígitos para entrar nas próximas compras.
           </p>
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -162,30 +162,9 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
             )}
 
             <div className={styles.field}>
-              <div className={styles.labelRow}>
-                <label htmlFor="signup-pin-0" className={styles.label}>
-                  PIN de 4 dígitos
-                </label>
-                <div className={styles.labelActions}>
-                  <button
-                    type="button"
-                    className={`${styles.textBtn} ${styles.textBtnMuted}`}
-                    onClick={() => setShowPin((prev) => !prev)}
-                    aria-label={
-                      showPin
-                        ? "Ocultar dígitos do PIN"
-                        : "Mostrar dígitos do PIN"
-                    }
-                  >
-                    {showPin ? (
-                      <EyeOffIcon width={14} height={14} />
-                    ) : (
-                      <EyeIcon width={14} height={14} />
-                    )}
-                    <span>{showPin ? "Ocultar" : "Mostrar"}</span>
-                  </button>
-                </div>
-              </div>
+              <label htmlFor="signup-pin-0" className={styles.srOnly}>
+                PIN de 4 dígitos
+              </label>
 
               <CodeInput
                 idPrefix="signup-pin"
@@ -219,12 +198,28 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
             >
               {submitting && <SpinnerIcon className={styles.spinner} />}
               <span>
-                {eventContext
-                  ? "Finalizar e ir ao pagamento"
-                  : "Finalizar cadastro"}
+                {eventContext ? "Finalizar e pagar" : "Finalizar cadastro"}
               </span>
             </button>
           </form>
+
+          <div className={styles.utilityRow}>
+            <button
+              type="button"
+              className={styles.utilityBtn}
+              onClick={() => setShowPin((prev) => !prev)}
+              aria-label={
+                showPin ? "Ocultar dígitos do PIN" : "Mostrar dígitos do PIN"
+              }
+            >
+              {showPin ? (
+                <EyeOffIcon width={14} height={14} />
+              ) : (
+                <EyeIcon width={14} height={14} />
+              )}
+              <span>{showPin ? "Ocultar PIN" : "Mostrar PIN"}</span>
+            </button>
+          </div>
         </>
       )}
     </AuthShell>

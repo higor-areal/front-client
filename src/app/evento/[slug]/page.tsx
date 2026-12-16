@@ -1,0 +1,412 @@
+import { cache, type ReactNode } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowUpRightIcon,
+  CalendarIcon,
+  MapPinIcon,
+  StarIcon,
+  StoreIcon,
+  UserIcon,
+} from "@/components/Icons";
+import { TicketLauncher } from "@/components/event/TicketLauncher";
+import {
+  formatBRLShort,
+  formatCompactCount,
+  formatEventSchedule,
+  formatRating,
+  formatTime,
+  getEvent,
+  type EventDetails,
+} from "@/lib/event-api";
+import styles from "./page.module.css";
+
+type Params = Promise<{ slug: string }>;
+
+const FALLBACK_COVER = "/event-cover-placeholder.jpg";
+
+const loadEvent = cache(async (slug: string) => getEvent(slug));
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Params;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const event = await loadEvent(slug);
+  if (!event) return { title: "Evento não encontrado — Ingresso Livre" };
+
+  const schedule = formatEventSchedule(event.startsAt, event.endsAt);
+  const description = `${schedule.day} · ${schedule.time} · ${event.venue.name}, ${event.venue.city}`;
+  return {
+    title: `${event.name} — Ingresso Livre`,
+    description,
+    openGraph: {
+      title: event.name,
+      description,
+      type: "website",
+      images: [{ url: event.coverUrl ?? FALLBACK_COVER }],
+    },
+  };
+}
+
+function initials(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "IL"
+  );
+}
+
+function InfoRow({
+  icon,
+  title,
+  subtitle,
+  href,
+}: {
+  icon: ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  href?: string;
+}) {
+  const body = (
+    <>
+      <span className={styles.infoIcon} aria-hidden="true">
+        {icon}
+      </span>
+      <span className={styles.infoText}>
+        <span className={styles.infoTitle}>{title}</span>
+        {subtitle && <span className={styles.infoSub}>{subtitle}</span>}
+      </span>
+    </>
+  );
+  return (
+    <li>
+      {href ? (
+        <a href={href} className={`${styles.infoRow} ${styles.infoRowLink}`}>
+          {body}
+        </a>
+      ) : (
+        <div className={styles.infoRow}>{body}</div>
+      )}
+    </li>
+  );
+}
+
+function ProducerSection({ event }: { event: EventDetails }) {
+  const { producer } = event;
+  const stats: { key: string; value: ReactNode; label: string }[] = [];
+
+  if (producer.rating != null) {
+    stats.push({
+      key: "rating",
+      value: (
+        <>
+          {formatRating(producer.rating)}
+          <StarIcon className={styles.starIcon} />
+        </>
+      ),
+      label:
+        producer.ratingCount != null
+          ? `${producer.ratingCount.toLocaleString("pt-BR")} avaliações`
+          : "avaliações",
+    });
+  }
+  if (producer.eventsCount != null) {
+    stats.push({
+      key: "events",
+      value: producer.eventsCount.toLocaleString("pt-BR"),
+      label: producer.eventsCount === 1 ? "evento" : "eventos",
+    });
+  }
+  if (producer.followersCount != null) {
+    stats.push({
+      key: "followers",
+      value: `+${formatCompactCount(producer.followersCount)}`,
+      label: "seguidores",
+    });
+  }
+
+  return (
+    <section
+      className={styles.section}
+      id="produtor"
+      aria-labelledby="produtor-titulo"
+    >
+      <h2 id="produtor-titulo" className={styles.sectionTitle}>
+        Produtor
+      </h2>
+
+      <div className={styles.producerHead}>
+        {producer.avatarUrl ? (
+          <img
+            src={producer.avatarUrl}
+            alt=""
+            width={60}
+            height={60}
+            className={styles.avatar}
+          />
+        ) : (
+          <span className={styles.avatar} aria-hidden="true">
+            {initials(producer.name)}
+          </span>
+        )}
+        <div className={styles.producerId}>
+          <span className={styles.producerName}>{producer.name}</span>
+          <span className={styles.producerHandle}>
+            {producer.handle ? `@${producer.handle}` : "Produtor"}
+          </span>
+        </div>
+        {producer.instagramUrl && (
+          <a
+            href={producer.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.followBtn}
+            aria-label={`Seguir ${producer.name} no Instagram (abre em nova aba)`}
+          >
+            Seguir
+          </a>
+        )}
+      </div>
+
+      {stats.length > 0 && (
+        <ul className={styles.stats}>
+          {stats.map((s) => (
+            <li key={s.key} className={styles.stat}>
+              <span className={styles.statValue}>{s.value}</span>
+              <span className={styles.statLabel}>{s.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default async function EventPage({ params }: { params: Params }) {
+  const { slug } = await params;
+  const event = await loadEvent(slug);
+  if (!event) notFound();
+
+  const schedule = formatEventSchedule(event.startsAt, event.endsAt);
+  const { venue } = event;
+  const fullAddress = [venue.addressLine, venue.district, venue.city, venue.state]
+    .filter(Boolean)
+    .join(", ");
+  const paragraphs = event.description
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const profileHref = `/entrar?redirect=${encodeURIComponent(`/evento/${event.slug}`)}`;
+  const coverUrl = event.coverUrl ?? FALLBACK_COVER;
+
+  return (
+    <div className={styles.page}>
+      <Link
+        href={profileHref}
+        className={styles.profileBtn}
+        aria-label="Entrar ou acessar meu perfil"
+      >
+        <UserIcon />
+      </Link>
+
+      <header className={styles.hero}>
+        <div className={styles.cover}>
+          <img
+            src={coverUrl}
+            alt={event.coverUrl ? (event.coverAlt ?? "") : ""}
+            className={styles.coverImg}
+            fetchPriority="high"
+            decoding="async"
+          />
+        </div>
+
+        <div className={styles.heroInner}>
+          <h1 className={styles.title}>{event.name}</h1>
+          {event.ageRating && (
+            <div className={styles.tags}>
+              <span className={styles.tag}>{event.ageRating}</span>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className={styles.column}>
+        {event.priceFromCents != null && (
+          <div className={styles.priceRow}>
+            <p className={styles.priceFrom}>
+              <strong>{formatBRLShort(event.priceFromCents)}</strong>
+              <span> / a partir</span>
+              {event.isExample && (
+                <span className={styles.tag}>Exemplo</span>
+              )}
+            </p>
+            {event.feesIncluded && (
+              <span className={styles.priceNote}>Taxas inclusas</span>
+            )}
+          </div>
+        )}
+
+        <ul className={styles.infoList}>
+          <InfoRow
+            icon={<CalendarIcon width={20} height={20} />}
+            title={schedule.dayWithYear}
+            subtitle={
+              event.endsAt ? `Das ${schedule.time}` : `Às ${schedule.time}`
+            }
+          />
+          <InfoRow
+            icon={<MapPinIcon width={20} height={20} />}
+            title={venue.name}
+            subtitle={fullAddress}
+            href="#local"
+          />
+          <InfoRow
+            icon={<StoreIcon width={20} height={20} />}
+            title={event.organizerName}
+            subtitle="Organizador"
+            href="#produtor"
+          />
+        </ul>
+
+        <section className={styles.section} aria-labelledby="detalhes-titulo">
+          <h2 id="detalhes-titulo" className={styles.sectionTitle}>
+            Detalhes
+          </h2>
+          <div className={styles.prose}>
+            {paragraphs.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </section>
+
+        {event.lineup && event.lineup.length > 0 && (
+          <section className={styles.section} aria-labelledby="lineup-titulo">
+            <h2 id="lineup-titulo" className={styles.sectionTitle}>
+              Lineup
+            </h2>
+            <ul className={styles.lineup}>
+              {event.lineup.map((item) => (
+                <li key={item.name} className={styles.lineupCard}>
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt=""
+                      className={styles.lineupImg}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className={styles.lineupMono} aria-hidden="true">
+                      {initials(item.name)}
+                    </span>
+                  )}
+                  <span className={styles.lineupName}>{item.name}</span>
+                  {item.startsAt && (
+                    <span className={styles.lineupTime}>
+                      Às {formatTime(item.startsAt)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <hr className={styles.rule} />
+
+        <ProducerSection event={event} />
+
+        <section
+          className={styles.venue}
+          id="local"
+          aria-labelledby="local-titulo"
+        >
+          <h2 id="local-titulo" className={styles.srOnly}>
+            Local
+          </h2>
+          <div className={styles.infoRow}>
+            <span className={styles.infoIcon} aria-hidden="true">
+              <MapPinIcon width={20} height={20} />
+            </span>
+            <address className={styles.infoText}>
+              <span className={styles.infoTitle}>{venue.name}</span>
+              <span className={styles.infoSub}>{fullAddress}</span>
+            </address>
+          </div>
+
+          {venue.mapImageUrl && (
+            <figure className={styles.map}>
+              <a
+                href={venue.mapsUrl ?? "#local"}
+                target={venue.mapsUrl ? "_blank" : undefined}
+                rel={venue.mapsUrl ? "noopener noreferrer" : undefined}
+                className={styles.mapLink}
+                aria-label={
+                  venue.mapsUrl
+                    ? `Abrir ${venue.name} no mapa (abre em nova aba)`
+                    : undefined
+                }
+              >
+                <img
+                  src={venue.mapImageUrl}
+                  alt={`Mapa da região de ${venue.name}`}
+                  className={styles.mapImg}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className={styles.mapPin} aria-hidden="true">
+                  <MapPinIcon width={18} height={18} />
+                </span>
+                {venue.mapImageAttribution && (
+                  <span className={styles.mapCredit}>
+                    {venue.mapImageAttribution}
+                  </span>
+                )}
+              </a>
+            </figure>
+          )}
+
+          {venue.mapsUrl && (
+            <a
+              href={venue.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.directionsLink}
+            >
+              Como chegar
+              <ArrowUpRightIcon />
+            </a>
+          )}
+        </section>
+
+        <hr className={styles.rule} />
+
+        <footer className={styles.footer}>
+          <nav className={styles.footerNav} aria-label="Ajuda e informações">
+            <a href="/ajuda">Ajuda</a>
+            <a href="/termos">Termos</a>
+            <a href="/privacidade">Privacidade</a>
+            <a href="#produtor">Produtor</a>
+          </nav>
+          <p className={styles.footerBrand}>
+            <img src="/brand-icon.svg" alt="" width={20} height={20} />
+            Ingresso Livre
+          </p>
+        </footer>
+      </main>
+
+      <TicketLauncher
+        slug={event.slug}
+        eventName={event.name}
+        scheduleLabel={schedule.short}
+        isExample={event.isExample}
+      />
+    </div>
+  );
+}

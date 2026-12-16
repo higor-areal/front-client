@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   resetPin,
   sendVerificationCode,
@@ -29,7 +30,7 @@ import {
   isSlotsComplete,
   joinSlots,
 } from "../CodeInput";
-import { AuthShell, AuthSuccessPanel, ContactChip } from "../AuthShell";
+import { AuthShell, AuthSuccessPanel } from "../AuthShell";
 import styles from "../AuthShell.module.css";
 
 interface RecoverPinStepProps {
@@ -102,16 +103,16 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
 
   const validateContact = (): string | null => {
     if (channel === "whatsapp") {
-      if (!whatsapp.trim()) return "Informe seu número de WhatsApp com DDD.";
+      if (!whatsapp.trim()) return "Informe seu WhatsApp com DDD.";
       if (!isValidBrWhatsApp(whatsapp)) {
-        return "Número inválido. Use DDD + número (ex.: (11) 98421-3309).";
+        return "Número inválido. Ex.: (11) 98421-3309.";
       }
       return null;
     }
 
-    if (!email.trim()) return "Informe seu endereço de e-mail.";
+    if (!email.trim()) return "Informe seu e-mail.";
     if (!EMAIL_PATTERN.test(email.trim())) {
-      return "Digite um e-mail válido (ex.: nome@dominio.com).";
+      return "Digite um e-mail válido.";
     }
     return null;
   };
@@ -147,13 +148,13 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
     }
   };
 
-  const handleVerifyCode = async (event: FormEvent) => {
-    event.preventDefault();
+  const submitVerifyCode = async (codeValue: string) => {
+    if (submitting) return;
     setFieldError(null);
     setFormError(null);
 
-    if (!isSlotsComplete(codeSlots)) {
-      setFieldError("Digite os 6 dígitos do código enviado.");
+    if (codeValue.length < 6) {
+      setFieldError("Digite os 6 dígitos enviados.");
       return;
     }
 
@@ -162,7 +163,7 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
       const result = await verifyCode({
         channel,
         identifier: activeContact,
-        code: joinSlots(codeSlots),
+        code: codeValue,
         purpose: "recovery",
       });
       setVerificationToken(result.verificationToken);
@@ -178,13 +179,22 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
     }
   };
 
+  const handleVerifyCode = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isSlotsComplete(codeSlots)) {
+      setFieldError("Digite os 6 dígitos enviados.");
+      return;
+    }
+    void submitVerifyCode(joinSlots(codeSlots));
+  };
+
   const handleSaveNewPin = async (event: FormEvent) => {
     event.preventDefault();
     setFieldError(null);
     setFormError(null);
 
     if (!isSlotsComplete(pinSlots)) {
-      setFieldError("Escolha um novo PIN numérico de 4 dígitos.");
+      setFieldError("Escolha 4 dígitos para o novo PIN.");
       return;
     }
 
@@ -275,59 +285,12 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
         />
       ) : stage === "contact" ? (
         <>
-          <h1 className={styles.heading}>Recuperar meu PIN</h1>
+          <h1 className={styles.heading}>Recuperar PIN</h1>
           <p className={styles.subtitle}>
-            Informe seu WhatsApp ou e-mail cadastrado para receber um código de
-            6 dígitos.
+            {channel === "whatsapp"
+              ? "Enviaremos um código de 6 dígitos no seu WhatsApp."
+              : "Enviaremos um código de 6 dígitos no seu e-mail."}
           </p>
-
-          <div
-            className={styles.segmented}
-            role="group"
-            aria-label="Canal de recuperação"
-          >
-            <span
-              className={[
-                styles.segmentSlider,
-                channel === "email" ? styles.segmentSliderRight : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              aria-hidden="true"
-            />
-            <button
-              type="button"
-              aria-pressed={channel === "whatsapp"}
-              className={[
-                styles.segmentBtn,
-                channel === "whatsapp" ? styles.segmentBtnActive : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => {
-                setChannel("whatsapp");
-                setFieldError(null);
-              }}
-            >
-              WhatsApp
-            </button>
-            <button
-              type="button"
-              aria-pressed={channel === "email"}
-              className={[
-                styles.segmentBtn,
-                channel === "email" ? styles.segmentBtnActive : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => {
-                setChannel("email");
-                setFieldError(null);
-              }}
-            >
-              E-mail
-            </button>
-          </div>
 
           <form className={styles.form} onSubmit={handleSendCode} noValidate>
             {formError && (
@@ -338,11 +301,9 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
             )}
 
             <div className={styles.field}>
-              <div className={styles.labelRow}>
-                <label htmlFor="recover-contact" className={styles.label}>
-                  {channel === "whatsapp" ? "WhatsApp" : "E-mail"}
-                </label>
-              </div>
+              <label htmlFor="recover-contact" className={styles.srOnly}>
+                {channel === "whatsapp" ? "WhatsApp" : "E-mail"}
+              </label>
               <div
                 className={[
                   styles.inputShell,
@@ -400,19 +361,38 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
               <span>Enviar código</span>
             </button>
           </form>
+
+          <div className={styles.utilityRow}>
+            <button
+              type="button"
+              className={styles.utilityBtn}
+              disabled={submitting}
+              onClick={() => {
+                setChannel((prev) =>
+                  prev === "whatsapp" ? "email" : "whatsapp",
+                );
+                setFieldError(null);
+              }}
+            >
+              {channel === "whatsapp"
+                ? "Prefere usar e-mail?"
+                : "Voltar para WhatsApp"}
+            </button>
+          </div>
         </>
       ) : stage === "verify" ? (
         <>
           <h1 className={styles.heading}>Confirme o código</h1>
-          <p className={styles.subtitle}>
-            Digite os 6 dígitos enviados para redefinir o seu PIN de acesso.
+          <p className={styles.contactLine}>
+            Código enviado para{" "}
+            <span className={styles.contactValue}>{displayContact}</span>
+            <span className={styles.contactSep} aria-hidden="true">
+              ·
+            </span>
+            <Link href={entryHref} className={styles.inlineLink}>
+              Trocar
+            </Link>
           </p>
-
-          <ContactChip
-            displayValue={displayContact}
-            editHref={entryHref}
-            actionLabel="Trocar"
-          />
 
           <form className={styles.form} onSubmit={handleVerifyCode} noValidate>
             {formError && (
@@ -423,11 +403,9 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
             )}
 
             <div className={styles.field}>
-              <div className={styles.labelRow}>
-                <label htmlFor="recover-code-0" className={styles.label}>
-                  Código de 6 dígitos
-                </label>
-              </div>
+              <label htmlFor="recover-code-0" className={styles.srOnly}>
+                Código de 6 dígitos
+              </label>
 
               <CodeInput
                 idPrefix="recover-code"
@@ -437,6 +415,9 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
                   setCodeSlots(next);
                   if (fieldError) setFieldError(null);
                   if (formError) setFormError(null);
+                }}
+                onComplete={(code) => {
+                  void submitVerifyCode(code);
                 }}
                 masked={false}
                 disabled={submitting}
@@ -460,31 +441,30 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
               disabled={submitting}
             >
               {submitting && <SpinnerIcon className={styles.spinner} />}
-              <span>Confirmar código</span>
+              <span>Confirmar</span>
             </button>
           </form>
 
-          <div className={styles.resendRow}>
-            Não recebeu?
+          <div className={styles.utilityRow}>
             <button
               type="button"
-              className={styles.resendBtn}
+              className={styles.utilityBtn}
               disabled={cooldown > 0 || resending || submitting}
               onClick={handleResend}
             >
               {resending
                 ? "Enviando..."
                 : cooldown > 0
-                  ? `Reenviar em ${cooldown}s`
+                  ? `Reenviar código em ${cooldown}s`
                   : "Reenviar código"}
             </button>
           </div>
         </>
       ) : (
         <>
-          <h1 className={styles.heading}>Defina um novo PIN</h1>
+          <h1 className={styles.heading}>Novo PIN</h1>
           <p className={styles.subtitle}>
-            Escolha 4 novos dígitos para entrar na sua conta.
+            Escolha 4 novos dígitos para sua conta.
           </p>
 
           <form className={styles.form} onSubmit={handleSaveNewPin} noValidate>
@@ -496,30 +476,9 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
             )}
 
             <div className={styles.field}>
-              <div className={styles.labelRow}>
-                <label htmlFor="recover-new-pin-0" className={styles.label}>
-                  Novo PIN de 4 dígitos
-                </label>
-                <div className={styles.labelActions}>
-                  <button
-                    type="button"
-                    className={`${styles.textBtn} ${styles.textBtnMuted}`}
-                    onClick={() => setShowPin((prev) => !prev)}
-                    aria-label={
-                      showPin
-                        ? "Ocultar dígitos do PIN"
-                        : "Mostrar dígitos do PIN"
-                    }
-                  >
-                    {showPin ? (
-                      <EyeOffIcon width={14} height={14} />
-                    ) : (
-                      <EyeIcon width={14} height={14} />
-                    )}
-                    <span>{showPin ? "Ocultar" : "Mostrar"}</span>
-                  </button>
-                </div>
-              </div>
+              <label htmlFor="recover-new-pin-0" className={styles.srOnly}>
+                Novo PIN de 4 dígitos
+              </label>
 
               <CodeInput
                 idPrefix="recover-new-pin"
@@ -553,12 +512,28 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
             >
               {submitting && <SpinnerIcon className={styles.spinner} />}
               <span>
-                {eventContext
-                  ? "Salvar PIN e ir ao pagamento"
-                  : "Salvar PIN e entrar"}
+                {eventContext ? "Salvar e pagar" : "Salvar e entrar"}
               </span>
             </button>
           </form>
+
+          <div className={styles.utilityRow}>
+            <button
+              type="button"
+              className={styles.utilityBtn}
+              onClick={() => setShowPin((prev) => !prev)}
+              aria-label={
+                showPin ? "Ocultar dígitos do PIN" : "Mostrar dígitos do PIN"
+              }
+            >
+              {showPin ? (
+                <EyeOffIcon width={14} height={14} />
+              ) : (
+                <EyeIcon width={14} height={14} />
+              )}
+              <span>{showPin ? "Ocultar PIN" : "Mostrar PIN"}</span>
+            </button>
+          </div>
         </>
       )}
     </AuthShell>

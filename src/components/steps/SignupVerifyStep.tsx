@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   sendVerificationCode,
@@ -21,7 +22,7 @@ import {
   isSlotsComplete,
   joinSlots,
 } from "../CodeInput";
-import { AuthShell, ContactChip } from "../AuthShell";
+import { AuthShell } from "../AuthShell";
 import styles from "../AuthShell.module.css";
 
 interface SignupVerifyStepProps {
@@ -83,13 +84,13 @@ export function SignupVerifyStep({
   const displayContact =
     channel === "whatsapp" ? `+55 ${contact}` : contact;
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const submitCode = async (codeValue: string) => {
+    if (submitting) return;
     setCodeError(null);
     setFormError(null);
 
-    if (!isSlotsComplete(codeSlots)) {
-      setCodeError("Digite os 6 dígitos do código enviado.");
+    if (codeValue.length < 6) {
+      setCodeError("Digite os 6 dígitos enviados.");
       return;
     }
 
@@ -98,7 +99,7 @@ export function SignupVerifyStep({
       const result = await verifyCode({
         channel,
         identifier: contact,
-        code: joinSlots(codeSlots),
+        code: codeValue,
         purpose: "signup",
       });
 
@@ -116,6 +117,15 @@ export function SignupVerifyStep({
       );
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isSlotsComplete(codeSlots)) {
+      setCodeError("Digite os 6 dígitos enviados.");
+      return;
+    }
+    void submitCode(joinSlots(codeSlots));
   };
 
   const handleResend = async () => {
@@ -154,16 +164,16 @@ export function SignupVerifyStep({
           ? "Confirme seu WhatsApp"
           : "Confirme seu e-mail"}
       </h1>
-      <p className={styles.subtitle}>
-        Enviamos um código de 6 dígitos para confirmar seu contato antes de
-        criar sua conta.
+      <p className={styles.contactLine}>
+        Código enviado para{" "}
+        <span className={styles.contactValue}>{displayContact}</span>
+        <span className={styles.contactSep} aria-hidden="true">
+          ·
+        </span>
+        <Link href={entryHref} className={styles.inlineLink}>
+          Corrigir
+        </Link>
       </p>
-
-      <ContactChip
-        displayValue={displayContact}
-        editHref={entryHref}
-        actionLabel="Corrigir"
-      />
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {formError && (
@@ -174,11 +184,9 @@ export function SignupVerifyStep({
         )}
 
         <div className={styles.field}>
-          <div className={styles.labelRow}>
-            <label htmlFor="verify-code-0" className={styles.label}>
-              Código de 6 dígitos
-            </label>
-          </div>
+          <label htmlFor="verify-code-0" className={styles.srOnly}>
+            Código de 6 dígitos
+          </label>
 
           <CodeInput
             idPrefix="verify-code"
@@ -188,6 +196,9 @@ export function SignupVerifyStep({
               setCodeSlots(next);
               if (codeError) setCodeError(null);
               if (formError) setFormError(null);
+            }}
+            onComplete={(code) => {
+              void submitCode(code);
             }}
             masked={false}
             disabled={submitting}
@@ -211,22 +222,21 @@ export function SignupVerifyStep({
           disabled={submitting}
         >
           {submitting && <SpinnerIcon className={styles.spinner} />}
-          <span>Confirmar código</span>
+          <span>Confirmar</span>
         </button>
       </form>
 
-      <div className={styles.resendRow}>
-        Não recebeu?
+      <div className={styles.utilityRow}>
         <button
           type="button"
-          className={styles.resendBtn}
+          className={styles.utilityBtn}
           disabled={cooldown > 0 || resending || submitting}
           onClick={handleResend}
         >
           {resending
             ? "Enviando..."
             : cooldown > 0
-              ? `Reenviar em ${cooldown}s`
+              ? `Reenviar código em ${cooldown}s`
               : "Reenviar código"}
         </button>
       </div>

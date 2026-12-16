@@ -22,3 +22,12 @@ next-env.d.ts
 .impeccable/review/
 .impeccable/reference/
 .impeccable/build/
+
+# Cloudflare / OpenNext
+/.open-next/
+/.wrangler/
+.dev.vars*
+!.dev.vars.example
+
+# Referências visuais (prints de outros apps)
+/ref/

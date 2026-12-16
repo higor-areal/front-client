@@ -12,10 +12,10 @@
 
 .cell {
   width: 100%;
-  height: 52px;
+  height: 54px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background-color: var(--bg-input);
+  background-color: var(--bg-surface);
   color: var(--ink-primary);
   text-align: center;
   font-size: 1.375rem;

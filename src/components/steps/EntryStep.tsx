@@ -57,9 +57,8 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
 
   const activeContact = channel === "whatsapp" ? whatsapp : email;
 
-  const switchChannel = (nextChannel: AuthChannel) => {
-    if (nextChannel === channel) return;
-    setChannel(nextChannel);
+  const toggleChannel = () => {
+    setChannel((prev) => (prev === "whatsapp" ? "email" : "whatsapp"));
     setContactError(null);
     setFormError(null);
   };
@@ -67,19 +66,19 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
   const validateContact = (): string | null => {
     if (channel === "whatsapp") {
       if (!whatsapp.trim()) {
-        return "Informe seu número de WhatsApp com DDD.";
+        return "Informe seu WhatsApp com DDD.";
       }
       if (!isValidBrWhatsApp(whatsapp)) {
-        return "Número inválido. Use DDD + número (ex.: (11) 98421-3309).";
+        return "Número inválido. Ex.: (11) 98421-3309.";
       }
       return null;
     }
 
     if (!email.trim()) {
-      return "Informe seu endereço de e-mail.";
+      return "Informe seu e-mail.";
     }
     if (!EMAIL_PATTERN.test(email.trim())) {
-      return "Digite um e-mail válido (ex.: nome@dominio.com).";
+      return "Digite um e-mail válido.";
     }
     return null;
   };
@@ -156,58 +155,12 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
         />
       ) : (
         <>
-          <h1 className={styles.heading}>Entre ou crie sua conta</h1>
+          <h1 className={styles.heading}>Ingresso Livre</h1>
           <p className={styles.subtitle}>
-            {eventContext
-              ? channel === "whatsapp"
-                ? "Informe seu WhatsApp para continuar para o pagamento."
-                : "Informe seu e-mail para continuar para o pagamento."
-              : channel === "whatsapp"
-                ? "Informe seu WhatsApp para acessar seus ingressos e perfil."
-                : "Informe seu e-mail para acessar seus ingressos e perfil."}
+            {channel === "whatsapp"
+              ? "Digite seu WhatsApp para continuar."
+              : "Digite seu e-mail para continuar."}
           </p>
-
-          <div
-            className={styles.segmented}
-            role="group"
-            aria-label="Método de identificação"
-          >
-            <span
-              className={[
-                styles.segmentSlider,
-                channel === "email" ? styles.segmentSliderRight : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              aria-hidden="true"
-            />
-            <button
-              type="button"
-              aria-pressed={channel === "whatsapp"}
-              className={[
-                styles.segmentBtn,
-                channel === "whatsapp" ? styles.segmentBtnActive : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => switchChannel("whatsapp")}
-            >
-              WhatsApp
-            </button>
-            <button
-              type="button"
-              aria-pressed={channel === "email"}
-              className={[
-                styles.segmentBtn,
-                channel === "email" ? styles.segmentBtnActive : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => switchChannel("email")}
-            >
-              E-mail
-            </button>
-          </div>
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             {formError && (
@@ -218,11 +171,9 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
             )}
 
             <div className={styles.field}>
-              <div className={styles.labelRow}>
-                <label htmlFor="entry-contact" className={styles.label}>
-                  {channel === "whatsapp" ? "WhatsApp" : "E-mail"}
-                </label>
-              </div>
+              <label htmlFor="entry-contact" className={styles.srOnly}>
+                {channel === "whatsapp" ? "WhatsApp" : "E-mail"}
+              </label>
               <div
                 className={[
                   styles.inputShell,
@@ -296,6 +247,19 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
             )}
             <span>Continuar com Google</span>
           </button>
+
+          <div className={styles.utilityRow}>
+            <button
+              type="button"
+              className={styles.utilityBtn}
+              disabled={submitting || googleLoading}
+              onClick={toggleChannel}
+            >
+              {channel === "whatsapp"
+                ? "Prefere usar e-mail?"
+                : "Voltar para WhatsApp"}
+            </button>
+          </div>
         </>
       )}
     </AuthShell>

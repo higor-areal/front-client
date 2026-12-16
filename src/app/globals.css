@@ -128,3 +128,8 @@ button:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+/* Lock page scroll while a modal sheet is open */
+html:has(dialog[open]) {
+  overflow: hidden;
+}

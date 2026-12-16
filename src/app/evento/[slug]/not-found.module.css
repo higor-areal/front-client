@@ -1,0 +1,36 @@
+.wrap {
+  min-height: 100dvh;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.icon {
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.text {
+  margin-top: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.link {
+  margin-top: 24px;
+  align-self: flex-start;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}

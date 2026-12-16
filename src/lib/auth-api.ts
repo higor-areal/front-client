@@ -1,3 +1,4 @@
+import { getDemoEventSummary } from "./event-api";
 import { stripDigits, toE164Br } from "./phone";
 
 export type AuthChannel = "whatsapp" | "email";
@@ -10,6 +11,7 @@ export interface EventContextSummary {
   venue: string;
   ticketCountLabel?: string;
   totalLabel?: string;
+  coverUrl?: string;
   badgeCode: string;
   isExample: boolean;
 }
@@ -390,25 +392,29 @@ export function resolveEventContext(
 ): EventContextSummary | null {
   if (!eventRef || !eventRef.trim()) return null;
 
-  const cleanRef = eventRef.trim();
+  const rawRef = eventRef.trim();
+  const cleanRef = rawRef.split(/https?:\/\//i)[0].trim();
+  if (!cleanRef || cleanRef.length > 64) return null;
+
   const qty = tickets && /^\d+$/.test(tickets) ? Number(tickets) : 2;
   const ticketCountLabel = qty === 1 ? "1 ingresso" : `${qty} ingressos`;
 
-  if (
-    cleanRef.toLowerCase() === "ev-4821" ||
-    cleanRef.toLowerCase() === "demo"
-  ) {
+  const demo = getDemoEventSummary(cleanRef);
+  if (demo) {
     return {
       ref: cleanRef,
-      name: "Festival Horizonte",
-      dateLabel: "Sáb, 18 Out · 21h",
-      venue: "Galpão Central",
+      name: demo.name,
+      dateLabel: demo.shortDateLabel,
+      venue: demo.venue,
       ticketCountLabel,
       totalLabel: total || undefined,
+      coverUrl: demo.coverUrl,
       badgeCode: "FH",
       isExample: true,
     };
   }
+
+  if (!/^[a-zA-Z0-9_-]+$/.test(cleanRef)) return null;
 
   const initials =
     cleanRef
@@ -420,7 +426,7 @@ export function resolveEventContext(
     ref: cleanRef,
     name: `Evento ${cleanRef}`,
     dateLabel: "Reserva vinculada ao link",
-    venue: "Ingressos mantidos no carrinho",
+    venue: "Ingressos mantidos",
     ticketCountLabel: tickets ? ticketCountLabel : undefined,
     totalLabel: total || undefined,
     badgeCode: initials,

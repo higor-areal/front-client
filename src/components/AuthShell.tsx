@@ -48,42 +48,98 @@ export function AuthShell({
     }
   };
 
-  const showTopRow = Boolean(backHref || onBackClick || stepProgress);
+  const hasExplicitBack = Boolean(backHref || onBackClick);
+  const showEventBack = !hasExplicitBack && Boolean(eventContext);
 
   return (
     <div className={styles.page}>
-      <header className={styles.nav}>
-        <Link href={buildFlowHref("/entrar", query)} className={styles.brand}>
-          <img
-            src="/brand-icon.png"
-            alt=""
-            width={30}
-            height={30}
-            className={styles.brandIconImg}
-          />
-          <span>Ingresso Livre</span>
-        </Link>
-
-        {eventContext && (
+      <header className={styles.topBar}>
+        {onBackClick ? (
           <button
             type="button"
-            className={styles.navBack}
+            className={styles.topBack}
+            onClick={onBackClick}
+          >
+            <ArrowLeftIcon />
+            <span>{backLabel}</span>
+          </button>
+        ) : backHref ? (
+          <Link href={backHref} className={styles.topBack}>
+            <ArrowLeftIcon />
+            <span>{backLabel}</span>
+          </Link>
+        ) : showEventBack ? (
+          <button
+            type="button"
+            className={styles.topBack}
             onClick={handleBackToEvent}
           >
             <ArrowLeftIcon />
             <span>Voltar para o evento</span>
           </button>
+        ) : (
+          <span />
+        )}
+
+        {stepProgress && (
+          <div
+            className={styles.stepBars}
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={stepProgress.total}
+            aria-valuenow={stepProgress.current}
+            aria-label={`Passo ${stepProgress.current} de ${stepProgress.total}`}
+          >
+            {Array.from({ length: stepProgress.total }, (_, idx) => (
+              <span
+                key={idx}
+                className={[
+                  styles.stepBar,
+                  idx < stepProgress.current ? styles.stepBarActive : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              />
+            ))}
+          </div>
         )}
       </header>
 
       <main className={styles.main}>
-        {eventContext && (
-          <aside className={styles.eventStrip} aria-label="Resumo do evento">
-            <div className={styles.eventLeft}>
-              <div className={styles.eventBadge} aria-hidden="true">
-                {eventContext.badgeCode}
-              </div>
-              <div className={styles.eventInfo}>
+        <section className={styles.stack}>
+          <div className={styles.headerBlock}>
+            <Link
+              href={buildFlowHref("/entrar", query)}
+              className={styles.brandMarkLink}
+              aria-label="Ingresso Livre"
+            >
+              <img
+                src="/brand-icon.png"
+                alt=""
+                width={40}
+                height={40}
+                className={styles.brandIconImg}
+              />
+            </Link>
+          </div>
+
+          {eventContext && (
+            <aside className={styles.eventCard} aria-label="Evento selecionado">
+              {eventContext.coverUrl ? (
+                <img
+                  src={eventContext.coverUrl}
+                  alt=""
+                  width={44}
+                  height={44}
+                  className={styles.eventThumbImg}
+                />
+              ) : (
+                <div className={styles.eventThumb} aria-hidden="true">
+                  {eventContext.badgeCode}
+                </div>
+              )}
+
+              <div className={styles.eventBody}>
                 <div className={styles.eventTitleRow}>
                   <span className={styles.eventName}>{eventContext.name}</span>
                   {eventContext.isExample && (
@@ -91,95 +147,21 @@ export function AuthShell({
                   )}
                 </div>
                 <p className={styles.eventMeta}>
-                  {eventContext.dateLabel} · {eventContext.venue}
+                  {eventContext.dateLabel}
+                  {eventContext.ticketCountLabel
+                    ? ` · ${eventContext.ticketCountLabel}`
+                    : ""}
+                  {eventContext.totalLabel
+                    ? ` · ${eventContext.totalLabel}`
+                    : ""}
                 </p>
               </div>
-            </div>
-
-            {(eventContext.totalLabel || eventContext.ticketCountLabel) && (
-              <div className={styles.eventRight}>
-                <div className={styles.eventPrimaryStat}>
-                  {eventContext.totalLabel || eventContext.ticketCountLabel}
-                </div>
-                <div className={styles.eventSecondaryStat}>
-                  {eventContext.totalLabel
-                    ? eventContext.ticketCountLabel
-                    : "Reserva mantida"}
-                </div>
-              </div>
-            )}
-          </aside>
-        )}
-
-        <section className={styles.card}>
-          {showTopRow && (
-            <div className={styles.cardTopRow}>
-              {onBackClick ? (
-                <button
-                  type="button"
-                  className={styles.inlineBack}
-                  onClick={onBackClick}
-                >
-                  <ArrowLeftIcon width={14} height={14} />
-                  <span>{backLabel}</span>
-                </button>
-              ) : backHref ? (
-                <Link href={backHref} className={styles.inlineBack}>
-                  <ArrowLeftIcon width={14} height={14} />
-                  <span>{backLabel}</span>
-                </Link>
-              ) : null}
-
-              {stepProgress && (
-                <div
-                  className={styles.stepTracker}
-                  aria-label={`Passo ${stepProgress.current} de ${stepProgress.total}`}
-                >
-                  <div className={styles.stepBars} aria-hidden="true">
-                    {Array.from({ length: stepProgress.total }, (_, idx) => (
-                      <span
-                        key={idx}
-                        className={[
-                          styles.stepBar,
-                          idx < stepProgress.current ? styles.stepBarActive : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" ")}
-                      />
-                    ))}
-                  </div>
-                  <span className={styles.stepLabel}>
-                    {stepProgress.current}/{stepProgress.total}
-                  </span>
-                </div>
-              )}
-            </div>
+            </aside>
           )}
 
           {children}
         </section>
       </main>
-    </div>
-  );
-}
-
-interface ContactChipProps {
-  displayValue: string;
-  editHref: string;
-  actionLabel?: string;
-}
-
-export function ContactChip({
-  displayValue,
-  editHref,
-  actionLabel = "Trocar",
-}: ContactChipProps) {
-  return (
-    <div className={styles.contactChip}>
-      <span className={styles.contactChipText}>{displayValue}</span>
-      <Link href={editHref} className={styles.contactChipAction}>
-        {actionLabel}
-      </Link>
     </div>
   );
 }
@@ -235,7 +217,7 @@ export function AuthSuccessPanel({
         className={styles.secondaryBtn}
         onClick={() => clearAuthDraft()}
       >
-        Voltar ao início do acesso
+        Voltar ao início
       </Link>
     </div>
   );
