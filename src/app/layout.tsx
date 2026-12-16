@@ -9,10 +9,19 @@ const inter = Inter({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+// CI passes unset variables as "", so treat empty/invalid values as missing.
+function resolveSiteUrl(): URL {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  try {
+    if (raw) return new URL(raw);
+  } catch {
+    // fall through to the local default
+  }
+  return new URL("http://localhost:3000");
+}
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: resolveSiteUrl(),
   title: "Entrar — Ingresso Livre",
   description:
     "Acesse sua conta na Ingresso Livre com WhatsApp e PIN de 4 dígitos, e-mail ou Google para finalizar a compra de ingressos.",
