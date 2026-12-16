@@ -203,7 +203,9 @@ export function TicketLauncher({
     setOpen(true);
     titleRef.current?.focus({ preventScroll: true });
     if (load.status === "idle" || load.status === "error") void fetchCatalog();
-  }, [load.status, fetchCatalog]);
+    // Warm up the login step so "Continuar" switches screens instantly.
+    router.prefetch("/entrar");
+  }, [load.status, fetchCatalog, router]);
 
   const finishClose = useCallback(() => {
     window.clearTimeout(closeTimer.current);

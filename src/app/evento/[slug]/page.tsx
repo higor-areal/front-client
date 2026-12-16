@@ -210,6 +210,7 @@ export default async function EventPage({ params }: { params: Params }) {
     <div className={styles.page}>
       <Link
         href={profileHref}
+        prefetch
         className={styles.profileBtn}
         aria-label="Entrar ou acessar meu perfil"
       >

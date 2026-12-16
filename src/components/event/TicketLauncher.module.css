@@ -51,9 +51,11 @@
     border-color var(--dur-fast) var(--ease-out-expo);
 }
 
-.shareBtn:hover {
+@media (hover: hover) {
+  .shareBtn:hover {
   background-color: var(--bg-subtle);
   border-color: var(--border-strong);
+  }
 }
 
 .barCta {
@@ -71,8 +73,10 @@
     transform var(--dur-fast) var(--ease-out-expo);
 }
 
-.barCta:hover {
+@media (hover: hover) {
+  .barCta:hover {
   background-color: var(--accent-hover);
+  }
 }
 
 .barCta:active {
@@ -338,9 +342,11 @@
     border-color var(--dur-fast) var(--ease-out-expo);
 }
 
-.closeBtn:hover {
+@media (hover: hover) {
+  .closeBtn:hover {
   background-color: var(--bg-subtle);
   border-color: var(--border-strong);
+  }
 }
 
 .sheetBody {
@@ -516,8 +522,10 @@
     color var(--dur-fast) var(--ease-out-expo);
 }
 
-.stepBtn:hover:not(:disabled) {
+@media (hover: hover) {
+  .stepBtn:not(.stepBtnAdd):hover {
   background-color: var(--bg-subtle);
+  }
 }
 
 .stepBtnIdle {
@@ -529,8 +537,14 @@
   color: var(--accent-ink);
 }
 
-.stepBtnAdd:hover {
+@media (hover: hover) {
+  .stepBtnAdd:hover {
   background-color: var(--accent-hover);
+  }
+}
+
+.stepBtnAdd:active {
+  background-color: var(--accent-active);
 }
 
 .stepQty {
@@ -703,8 +717,10 @@
     transform var(--dur-fast) var(--ease-out-expo);
 }
 
-.continueBtn:hover:not(:disabled) {
+@media (hover: hover) {
+  .continueBtn:hover:not(:disabled) {
   background-color: var(--accent-hover);
+  }
 }
 
 .continueBtn:active:not(:disabled) {
@@ -717,8 +733,10 @@
   color: var(--ink-muted);
 }
 
-.continueIdle:hover:not(:disabled) {
+@media (hover: hover) {
+  .continueIdle:hover:not(:disabled) {
   background-color: var(--bg-subtle);
+  }
 }
 
 .spin {

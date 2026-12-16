@@ -1,0 +1,51 @@
+.block {
+  display: block;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.back {
+  width: 140px;
+  height: 20px;
+}
+
+.card {
+  height: 68px;
+  margin-bottom: 24px;
+  border-radius: var(--radius-lg);
+}
+
+.title {
+  width: 62%;
+  height: 24px;
+  margin: 0 auto 10px;
+}
+
+.line {
+  width: 80%;
+  height: 14px;
+  margin: 0 auto 28px;
+}
+
+.field {
+  height: 52px;
+  margin-bottom: 12px;
+}
+
+.button {
+  height: 52px;
+  border-radius: var(--radius-lg);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}

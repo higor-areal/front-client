@@ -50,9 +50,11 @@
     border-color var(--dur-fast) var(--ease-out-expo);
 }
 
-.profileBtn:hover {
+@media (hover: hover) {
+  .profileBtn:hover {
   background-color: rgba(28, 28, 33, 0.92);
   border-color: rgba(250, 250, 250, 0.24);
+  }
 }
 
 /* ---------- Cinema hero: cover fading into the canvas, title on top ---------- */
@@ -215,8 +217,10 @@
   color: inherit;
 }
 
-.infoRowLink:hover .infoIcon {
+@media (hover: hover) {
+  .infoRowLink:hover .infoIcon {
   border-color: var(--border-strong);
+  }
 }
 
 .infoIcon {
@@ -429,9 +433,11 @@
     color var(--dur-fast) var(--ease-out-expo);
 }
 
-.followBtn:hover {
+@media (hover: hover) {
+  .followBtn:hover {
   background-color: var(--ink-primary);
   color: var(--accent-ink);
+  }
 }
 
 .stats {
@@ -502,8 +508,10 @@
   transition: filter var(--dur-normal) var(--ease-out-expo);
 }
 
-.mapLink:hover .mapImg {
+@media (hover: hover) {
+  .mapLink:hover .mapImg {
   filter: grayscale(1) invert(1) brightness(0.95) contrast(0.95);
+  }
 }
 
 .mapPin {
@@ -547,8 +555,10 @@
   text-underline-offset: 4px;
 }
 
-.directionsLink:hover {
+@media (hover: hover) {
+  .directionsLink:hover {
   text-decoration-color: var(--ink-primary);
+  }
 }
 
 /* Footer */
@@ -570,9 +580,11 @@
   text-decoration: none;
 }
 
-.footerNav a:hover {
+@media (hover: hover) {
+  .footerNav a:hover {
   color: var(--ink-primary);
   text-decoration: underline;
+  }
 }
 
 .footerBrand {
