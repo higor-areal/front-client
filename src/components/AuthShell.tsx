@@ -212,6 +212,12 @@ export function AuthSuccessPanel({
         </div>
       </div>
 
+      <Link href={result.redirectTo} className={styles.primaryBtn}>
+        {result.redirectTo.startsWith("/checkout")
+          ? "Continuar para o pagamento"
+          : "Continuar"}
+      </Link>
+
       <Link
         href={buildFlowHref("/entrar", query)}
         className={styles.secondaryBtn}

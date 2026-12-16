@@ -306,3 +306,50 @@ export function CheckIcon(props: IconProps) {
     </StrokeIcon>
   );
 }
+
+export function PixIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M12 3.2 20.8 12 12 20.8 3.2 12Z" />
+      <path d="m8 8 4 4 4-4" />
+      <path d="m8 16 4-4 4 4" />
+    </StrokeIcon>
+  );
+}
+
+export function CardIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+      <path d="M2.5 10h19" />
+      <path d="M6.5 15h4" />
+    </StrokeIcon>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect x="8.5" y="8.5" width="12" height="12" rx="2.5" />
+      <path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5" />
+    </StrokeIcon>
+  );
+}
+
+export function ClockIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </StrokeIcon>
+  );
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    </StrokeIcon>
+  );
+}
