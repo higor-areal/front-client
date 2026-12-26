@@ -11,6 +11,7 @@ import {
 } from "react";
 import QRCode from "qrcode";
 import { Countdown } from "./Countdown";
+import { PurchaseSuccess } from "./PurchaseSuccess";
 import {
   AlertCircleIcon,
   ArrowLeftIcon,
@@ -53,6 +54,7 @@ import {
   type WristbandColor,
 } from "@/lib/event-api";
 import { pop, shake } from "@/lib/feedback";
+import { recordExamplePurchase } from "@/lib/account-api";
 import styles from "./CheckoutFlow.module.css";
 
 const SELECTION_KEY = "il_ticket_selection_v1";
@@ -179,6 +181,14 @@ function Checkout({
   const [installments, setInstallments] = useState(1);
 
   const payRef = useRef<HTMLButtonElement>(null);
+  const sidePayRef = useRef<HTMLButtonElement>(null);
+  /** Shake the pay button the buyer can see (bottom bar or desktop card). */
+  const shakePay = () =>
+    shake(
+      [payRef.current, sidePayRef.current].find(
+        (el) => el && el.getClientRects().length > 0,
+      ),
+    );
   const formRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
@@ -271,7 +281,25 @@ function Checkout({
   }, [phase.name, order, goToLogin]);
 
   useEffect(() => {
-    if (phase.name === "paid") clearStoredSelection();
+    if (phase.name !== "paid") return;
+    clearStoredSelection();
+    if (isCheckoutPreview && order && lines) {
+      recordExamplePurchase({
+        orderId: order.orderId,
+        eventSlug: event.slug,
+        holderName: name.trim() || "Cliente Exemplo",
+        purchasedAt: new Date().toISOString(),
+        items: lines.map((l, i) => ({
+          batchId: l.batch.id,
+          ticketName: l.batch.ticketName,
+          batchLabel: l.batch.batchLabel ?? "",
+          color: wristbandFor(l.batch, i),
+          qty: l.qty,
+        })),
+      });
+    }
+    // Runs once when the payment is confirmed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase.name]);
 
   const totalCents = useMemo(
@@ -325,7 +353,7 @@ function Checkout({
     if (submitting || !order) return;
     setFormError(null);
     if (!validate()) {
-      shake(payRef.current);
+      shakePay();
       return;
     }
     setSubmitting(true);
@@ -359,7 +387,7 @@ function Checkout({
         err instanceof Error ? err.message : "Não foi possível pagar agora.",
       );
       setErrorAttempt((n) => n + 1);
-      shake(payRef.current);
+      shakePay();
     } finally {
       setSubmitting(false);
     }
@@ -438,29 +466,7 @@ function Checkout({
   }
 
   if (phase.name === "paid") {
-    return (
-      <Shell backHref={eventHref} backLabel="Evento">
-        <div className={styles.paid}>
-          <span className={styles.paidBadge}>
-            <CheckIcon width={30} height={30} />
-          </span>
-          <h1 className={styles.paidTitle}>Pagamento confirmado</h1>
-          <p className={styles.paidText}>
-            {ticketCount === 1 ? "Seu ingresso" : `Seus ${ticketCount} ingressos`}{" "}
-            para <strong>{event.name}</strong>{" "}
-            {ticketCount === 1 ? "já está" : "já estão"} na sua conta.
-          </p>
-          <div className={styles.paidActions}>
-            <Link href="/perfil" className={styles.primaryBtn}>
-              Ver meus ingressos
-            </Link>
-            <Link href={eventHref} className={styles.secondaryBtn}>
-              Voltar ao evento
-            </Link>
-          </div>
-        </div>
-      </Shell>
-    );
+    return <PurchaseSuccess ticketCount={ticketCount} />;
   }
 
   const summary = (
@@ -495,7 +501,8 @@ function Checkout({
             <span className={styles.lineText}>
               <span className={styles.lineName}>{line.batch.ticketName}</span>
               <span className={styles.lineMeta}>
-                {/^lote\b/i.test(line.batch.batchLabel)
+                {!line.batch.batchLabel ||
+                /^lote\b/i.test(line.batch.batchLabel)
                   ? line.batch.batchLabel
                   : `Lote: ${line.batch.batchLabel}`}
               </span>
@@ -524,14 +531,14 @@ function Checkout({
 
   if (phase.name === "pix") {
     return (
-      <Shell backHref={eventHref} backLabel="Evento" right={timer}>
+      <Shell backHref={eventHref} backLabel="Evento" right={timer} split>
         <PixPanel
           charge={phase.charge}
           totalCents={totalCents}
           onSimulatePaid={() => setPhase({ name: "paid", method: "pix" })}
           onChangeMethod={() => setPhase({ name: "form" })}
         />
-        {summary}
+        <div className={styles.aside}>{summary}</div>
       </Shell>
     );
   }
@@ -540,8 +547,22 @@ function Checkout({
   const brand = cardBrand(cardNumber);
   const installmentOptions = Array.from({ length: MAX_INSTALLMENTS }, (_, i) => i + 1);
 
+  const payLabel = submitting ? (
+    <>
+      <SpinnerIcon className={styles.spin} />
+      {method === "pix" ? "Gerando Pix…" : "Processando…"}
+    </>
+  ) : method === "pix" ? (
+    "Gerar Pix"
+  ) : (
+    <>
+      <LockIcon width={16} height={16} />
+      Pagar
+    </>
+  );
+
   const payBar = (
-      <footer className={styles.payBar}>
+    <footer className={styles.payBar}>
       <div className={styles.payBarInner}>
         <div className={styles.payTotal}>
           <span className={styles.muted}>
@@ -556,26 +577,20 @@ function Checkout({
           onClick={() => void handlePay()}
           aria-busy={submitting}
         >
-          {submitting ? (
-            <>
-              <SpinnerIcon className={styles.spin} />
-              {method === "pix" ? "Gerando Pix…" : "Processando…"}
-            </>
-          ) : method === "pix" ? (
-            "Gerar Pix"
-          ) : (
-            <>
-              <LockIcon width={16} height={16} />
-              Pagar
-            </>
-          )}
+          {payLabel}
         </button>
       </div>
     </footer>
   );
 
   return (
-    <Shell backHref={eventHref} backLabel="Evento" right={timer} bar={payBar}>
+    <Shell
+      backHref={eventHref}
+      backLabel="Evento"
+      right={timer}
+      bar={payBar}
+      split
+    >
       <h1 className={styles.pageTitle}>
         Pagamento
         {event.isExample && <span className={styles.exampleTag}>Exemplo</span>}
@@ -590,7 +605,19 @@ function Checkout({
         </div>
       )}
 
-      {summary}
+      {/* Desktop: sticky summary + pay button. Below 1024px: display: contents. */}
+      <div className={styles.aside}>
+        {summary}
+        <button
+          ref={sidePayRef}
+          type="button"
+          className={`${styles.payBtn} ${styles.sidePayBtn}`}
+          onClick={() => void handlePay()}
+          aria-busy={submitting}
+        >
+          {payLabel}
+        </button>
+      </div>
 
       <div ref={formRef} className={styles.formArea}>
         <section className={styles.section}>
@@ -769,16 +796,19 @@ function Shell({
   backLabel,
   right,
   bar,
+  split = false,
   children,
 }: {
   backHref: string;
   backLabel: string;
   right?: ReactNode;
   bar?: ReactNode;
+  /** Two columns on desktop: content left, `.aside` right. */
+  split?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.page}>
+    <div className={split ? `${styles.page} ${styles.split}` : styles.page}>
       <header className={styles.topBar}>
         <Link href={backHref} className={styles.back}>
           <ArrowLeftIcon width={18} height={18} />

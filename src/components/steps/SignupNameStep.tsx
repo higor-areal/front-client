@@ -9,6 +9,9 @@ import {
   writeAuthDraft,
   type FlowQueryParams,
 } from "@/lib/auth-flow";
+import { formatCpf, isValidCpf } from "@/lib/checkout-api";
+import { isAuthLive } from "@/lib/customer-auth";
+import { shake } from "@/lib/feedback";
 import { AuthShell } from "../AuthShell";
 import styles from "../AuthShell.module.css";
 
@@ -23,11 +26,18 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
   const [ready, setReady] = useState(false);
   const [fullName, setFullName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
+  const [cpf, setCpf] = useState("");
+  const [cpfError, setCpfError] = useState<string | null>(null);
 
   useEffect(() => {
     const draft = readAuthDraft();
+    if (isAuthLive && !(draft.contact && draft.challengeId && draft.code)) {
+      router.replace(buildFlowHref(draft.contact ? "/cadastro/verificar" : "/entrar", query));
+      return;
+    }
     if (draft.contact && draft.verified) {
       setFullName(draft.fullName);
+      setCpf(draft.cpf ? formatCpf(draft.cpf) : "");
       setReady(true);
       return;
     }
@@ -55,14 +65,23 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     setNameError(null);
+    setCpfError(null);
 
-    const cleaned = fullName.trim();
-    if (cleaned.length < 2) {
-      setNameError("Informe seu nome completo.");
-      return;
+    const cleaned = fullName.trim().replace(/\s+/g, " ");
+    let invalid = false;
+    if (cleaned.split(" ").length < 2) {
+      setNameError("Digite nome e sobrenome.");
+      shake(document.querySelector("[data-field='name']"));
+      invalid = true;
     }
+    if (!isValidCpf(cpf)) {
+      setCpfError(cpf ? "CPF inválido. Confira os números." : "Digite seu CPF.");
+      shake(document.querySelector("[data-field='cpf']"));
+      invalid = true;
+    }
+    if (invalid) return;
 
-    writeAuthDraft({ fullName: cleaned });
+    writeAuthDraft({ fullName: cleaned, cpf: cpf.replace(/\D/g, "") });
     router.push(buildFlowHref("/cadastro/pin", query));
   };
 
@@ -75,8 +94,10 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
       backHref={backHref}
       stepProgress={{ current: 2, total: 3 }}
     >
-      <h1 className={styles.heading}>Qual é o seu nome?</h1>
-      <p className={styles.subtitle}>Como aparecerá nos seus ingressos.</p>
+      <h1 className={styles.heading}>Seus dados</h1>
+      <p className={styles.subtitle}>
+        Nome e CPF como no documento. Vão aparecer nos seus ingressos.
+      </p>
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.field}>
@@ -84,6 +105,7 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
             Nome completo
           </label>
           <div
+            data-field="name"
             className={[
               styles.inputShell,
               nameError ? styles.inputShellError : "",
@@ -110,6 +132,39 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
           {nameError && (
             <p id="signup-name-error" className={styles.fieldError}>
               {nameError}
+            </p>
+          )}
+        </div>
+
+        <div className={styles.field}>
+          <label htmlFor="signup-cpf" className={styles.srOnly}>
+            CPF
+          </label>
+          <div
+            data-field="cpf"
+            className={[styles.inputShell, cpfError ? styles.inputShellError : ""]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <input
+              id="signup-cpf"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              className={styles.input}
+              placeholder="CPF"
+              value={cpf}
+              aria-invalid={Boolean(cpfError) || undefined}
+              aria-describedby={cpfError ? "signup-cpf-error" : undefined}
+              onChange={(e) => {
+                setCpf(formatCpf(e.target.value));
+                if (cpfError) setCpfError(null);
+              }}
+            />
+          </div>
+          {cpfError && (
+            <p id="signup-cpf-error" className={styles.fieldError}>
+              {cpfError}
             </p>
           )}
         </div>

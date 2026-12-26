@@ -3,11 +3,15 @@ import { CheckoutFlow } from "@/components/checkout/CheckoutFlow";
 import {
   formatEventSchedule,
   getEvent,
-  getTicketCatalog,
+  getDemoTicketCatalog,
   isValidEventSlug,
   type TicketBatch,
 } from "@/lib/event-api";
-import { parseItemsParam } from "@/lib/checkout-api";
+import {
+  isCheckoutPreview,
+  parseItemsParam,
+  SALES_NOT_OPEN_MESSAGE,
+} from "@/lib/checkout-api";
 
 export const metadata: Metadata = {
   title: "Pagamento — Ingresso Livre",
@@ -42,7 +46,10 @@ export default async function CheckoutPage({
   let batches: TicketBatch[] = [];
   let catalogError: string | null = null;
   try {
-    batches = (await getTicketCatalog(slug)).batches;
+    if (!event.isExample && isCheckoutPreview) {
+      throw new Error(SALES_NOT_OPEN_MESSAGE);
+    }
+    batches = event.tickets ?? (await getDemoTicketCatalog(slug)).batches;
   } catch (err) {
     catalogError =
       err instanceof Error

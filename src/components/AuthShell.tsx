@@ -184,8 +184,8 @@ export function AuthSuccessPanel({
       <div className={styles.alertSuccess} role="status">
         <CheckCircleIcon className={styles.alertSuccessIcon} />
         <div>
-          <strong>{headline}</strong> Modo demonstrativo ativo — configure
-          NEXT_PUBLIC_API_BASE_URL para conectar à sua API.
+          <strong>{headline}</strong> Modo exemplo: nenhum dado foi enviado ao
+          servidor.
         </div>
       </div>
 

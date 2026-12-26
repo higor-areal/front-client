@@ -1,0 +1,325 @@
+/*
+ * Compra aprovada — one authored moment: the success badge lands, two
+ * hairline rings expand, a monochrome burst leaves the check, then the copy
+ * and the CTA rise. Green is semantic (success) and lives only on the badge
+ * and a few sparks; no glow (Hairline-Over-Glow Rule).
+ */
+
+.page {
+  --col: 420px;
+  --gutter: 24px;
+  --btn-h: 52px;
+
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+@media (max-width: 640px) {
+  .page {
+    --gutter: 20px;
+    --btn-h: 50px;
+  }
+}
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  max-width: calc(var(--col) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) var(--gutter)
+    calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- top bar ---------- */
+
+.topBar {
+  height: 60px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: inline-flex;
+  margin-left: -8px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.soundBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    transform 120ms ease;
+}
+
+.soundBtn[aria-pressed="true"] {
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.soundBtn:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) {
+  .brand:hover {
+    opacity: 1;
+  }
+
+  .soundBtn:hover {
+    color: var(--ink-primary);
+    background-color: var(--bg-hover);
+    border-color: var(--border-strong);
+  }
+}
+
+.brand:focus-visible,
+.soundBtn:focus-visible,
+.cta:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* ---------- centre ---------- */
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 32px 0 48px;
+  text-align: center;
+}
+
+.badgeWrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--state-success);
+  opacity: 0;
+  animation: ring 1100ms var(--ease-out-expo) 120ms forwards;
+}
+
+.ringLate {
+  animation-delay: 300ms;
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.6;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+.badge {
+  width: 88px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--state-success);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.6);
+  animation: badgeIn 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes badgeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.check {
+  width: 46px;
+  height: 46px;
+}
+
+.check path {
+  fill: none;
+  stroke: #052e12;
+  stroke-width: 6.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: draw 420ms cubic-bezier(0.22, 1, 0.36, 1) 240ms forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: rise 500ms var(--ease-out-expo) 380ms both;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 32ch;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- CTA ---------- */
+
+.footer {
+  flex-shrink: 0;
+  animation: rise 500ms var(--ease-out-expo) 520ms both;
+}
+
+.cta {
+  width: 100%;
+  height: var(--btn-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+  background-color: var(--accent-primary);
+  color: var(--accent-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-normal) ease,
+    transform 140ms ease;
+}
+
+.cta:active {
+  background-color: var(--accent-active);
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .cta:hover {
+    background-color: var(--accent-hover);
+  }
+}
+
+/* Desktop: no thumb zone to anchor to, so the CTA sits with the message. */
+@media (min-width: 641px) {
+  .center {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-bottom: 36px;
+  }
+
+  .footer {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto auto;
+    padding-bottom: 60px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Reduced motion: no burst, no rings, no pop — a calm fade with the check drawn. */
+@media (prefers-reduced-motion: reduce) {
+  .ring {
+    display: none;
+  }
+
+  .badge,
+  .copy,
+  .footer {
+    animation: fadeIn 240ms ease both;
+  }
+
+  .check path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}

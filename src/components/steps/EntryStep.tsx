@@ -17,6 +17,7 @@ import {
   type FlowQueryParams,
 } from "@/lib/auth-flow";
 import { formatBrPhone, isValidBrWhatsApp } from "@/lib/phone";
+import { authMe, authRequestCode, authStart, isAuthLive } from "@/lib/customer-auth";
 import { AlertCircleIcon, GoogleLogoIcon, SpinnerIcon } from "../Icons";
 import { AuthShell, AuthSuccessPanel } from "../AuthShell";
 import styles from "../AuthShell.module.css";
@@ -43,6 +44,45 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
   const [googleResult, setGoogleResult] = useState<AuthSuccessResult | null>(
     null,
   );
+  const [choosing, setChoosing] = useState(false);
+  const [choiceBusy, setChoiceBusy] = useState<"login" | "signup" | null>(null);
+  const [errorKey, setErrorKey] = useState(0);
+
+  const showError = (message: string) => {
+    setFormError(message);
+    setErrorKey((k) => k + 1);
+  };
+
+  /* Already logged in: skip the form and go straight to the destination.
+     A short guard avoids bouncing back and forth if the destination
+     sends the customer here again. */
+  useEffect(() => {
+    if (!isAuthLive) return;
+    const GUARD_KEY = "il_auto_skip_at";
+    try {
+      const last = Number(window.sessionStorage.getItem(GUARD_KEY) ?? 0);
+      if (Date.now() - last < 15_000) return;
+    } catch {
+      // Storage unavailable: still try once.
+    }
+    let alive = true;
+    authMe()
+      .then(() => {
+        if (!alive) return;
+        try {
+          window.sessionStorage.setItem(GUARD_KEY, String(Date.now()));
+        } catch {
+          // ignore
+        }
+        window.location.replace(safeRedirect || "/perfil");
+      })
+      .catch(() => {
+        // No session: show the form.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [safeRedirect]);
 
   useEffect(() => {
     const draft = readAuthDraft();
@@ -95,6 +135,29 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
     }
 
     setSubmitting(true);
+    if (isAuthLive) {
+      try {
+        const { next } = await authStart(whatsapp);
+        writeAuthDraft({
+          channel: "whatsapp",
+          contact: whatsapp.trim(),
+          verified: false,
+          mode: undefined,
+          challengeId: undefined,
+          code: undefined,
+          codeError: undefined,
+        });
+        if (next === "pin") {
+          router.push(buildFlowHref("/entrar/pin", query));
+          return;
+        }
+        setChoosing(true);
+      } catch (err) {
+        showError(err instanceof Error ? err.message : "Não foi possível continuar agora.");
+      }
+      setSubmitting(false);
+      return;
+    }
     try {
       const result = await checkContact({
         channel,
@@ -117,6 +180,31 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
           : "Não foi possível continuar agora. Tente novamente.",
       );
       setSubmitting(false);
+    }
+  };
+
+  const handleChoose = async (intent: "login" | "signup") => {
+    if (choiceBusy) return;
+    setFormError(null);
+    setChoiceBusy(intent);
+    try {
+      const { challengeId } = await authRequestCode(whatsapp, intent);
+      writeAuthDraft({
+        channel: "whatsapp",
+        contact: whatsapp.trim(),
+        verified: false,
+        mode: intent === "login" ? "device" : "signup",
+        challengeId,
+        code: undefined,
+        codeError: undefined,
+        codeSentAt: Date.now(),
+      });
+      router.push(
+        buildFlowHref(intent === "login" ? "/entrar/codigo" : "/cadastro/verificar", query),
+      );
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Não foi possível enviar o código.");
+      setChoiceBusy(null);
     }
   };
 
@@ -164,7 +252,7 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             {formError && (
-              <div className={styles.alertError} role="alert">
+              <div key={errorKey} className={styles.alertError} role="alert">
                 <AlertCircleIcon className={styles.alertIcon} />
                 <span>{formError}</span>
               </div>
@@ -212,6 +300,7 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
                       setEmail(e.target.value);
                     }
                     if (contactError) setContactError(null);
+                    if (choosing) setChoosing(false);
                   }}
                 />
               </div>
@@ -222,16 +311,42 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
               )}
             </div>
 
-            <button
-              type="submit"
-              className={styles.primaryBtn}
-              disabled={submitting || googleLoading}
-            >
-              {submitting && <SpinnerIcon className={styles.spinner} />}
-              <span>Continuar</span>
-            </button>
+            {choosing ? (
+              <div className={styles.choice}>
+                <p className={styles.choiceText}>Você já tem conta no Ingresso Livre?</p>
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  aria-busy={choiceBusy === "login"}
+                  onClick={() => void handleChoose("login")}
+                >
+                  {choiceBusy === "login" && <SpinnerIcon className={styles.spinner} />}
+                  <span>Já tenho conta</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  aria-busy={choiceBusy === "signup"}
+                  onClick={() => void handleChoose("signup")}
+                >
+                  {choiceBusy === "signup" && <SpinnerIcon className={styles.spinner} />}
+                  <span>Criar conta</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="submit"
+                className={styles.primaryBtn}
+                disabled={submitting || googleLoading}
+              >
+                {submitting && <SpinnerIcon className={styles.spinner} />}
+                <span>Continuar</span>
+              </button>
+            )}
           </form>
 
+          {!isAuthLive && (
+          <>
           <div className={styles.divider}>ou</div>
 
           <button
@@ -260,6 +375,8 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
                 : "Voltar para WhatsApp"}
             </button>
           </div>
+          </>
+          )}
         </>
       )}
     </AuthShell>

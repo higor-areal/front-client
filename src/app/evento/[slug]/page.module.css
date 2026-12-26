@@ -629,3 +629,163 @@
     padding: 2px 4px;
   }
 }
+
+/* ---------- Desktop: content + sticky summary card ----------
+ * Below 1024px the wrappers are display: contents, so the phone and tablet
+ * layout stays exactly the single column above.
+ */
+
+.summary,
+.content {
+  display: contents;
+}
+
+.summaryActions {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    --cover-h: 560px;
+    --wrap: 1120px;
+    --aside: 368px;
+    --gutter: 40px;
+    --fs-display: clamp(2.75rem, 1.4rem + 2.2vw, 3.5rem);
+  }
+
+  .heroInner,
+  .column {
+    max-width: calc(var(--wrap) + var(--gutter) * 2);
+  }
+
+  .heroInner {
+    padding-top: calc(var(--cover-h) - 200px);
+    padding-bottom: 40px;
+  }
+
+  .title {
+    max-width: 20ch;
+  }
+
+  .column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--aside);
+    column-gap: 72px;
+    align-items: start;
+    padding-bottom: 56px;
+  }
+
+  /* Left: reading column */
+  .content {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    max-width: 680px;
+  }
+
+  .content > .section:first-child {
+    padding-top: 0;
+  }
+
+  .prose {
+    font-size: 1rem;
+    line-height: 1.75;
+    max-width: 65ch;
+  }
+
+  .mapLink {
+    aspect-ratio: 16 / 8;
+  }
+
+  /* Right: sticky summary card */
+  .summary {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 24px;
+    padding: 24px;
+    border-radius: var(--radius-xl);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+  }
+
+  .summary .priceRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-top: 0;
+    padding-bottom: 20px;
+  }
+
+  .summary .priceFrom {
+    white-space: nowrap;
+  }
+
+  .summary .priceFrom strong {
+    font-size: 1.5rem;
+  }
+
+  .summary .infoList {
+    gap: 14px;
+  }
+
+  .summary .infoRow {
+    align-items: flex-start;
+  }
+
+  /* Recessed tiles inside the card */
+  .summary .infoIcon {
+    background-color: var(--bg-canvas);
+  }
+
+  .summary .infoText {
+    padding-top: 2px;
+  }
+
+  .summaryActions {
+    display: flex;
+    gap: 10px;
+    min-height: var(--btn-h);
+    margin-top: 24px;
+  }
+
+  .column > .rule,
+  .column > .footer {
+    grid-column: 1 / -1;
+  }
+
+  .column > .rule {
+    margin-top: 64px;
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .footerNav {
+    justify-content: flex-start;
+    gap: 10px 28px;
+  }
+
+  .footerBrand {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Share button mirrored by TicketLauncher: recessed inside the card */
+  .summaryActions > button:first-child {
+    background-color: var(--bg-canvas);
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) {
+  .summaryActions > button:first-child:hover {
+    background-color: var(--bg-subtle);
+  }
+}

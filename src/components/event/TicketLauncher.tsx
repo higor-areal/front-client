@@ -8,6 +8,7 @@ import {
   useState,
   type MouseEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   AlertCircleIcon,
@@ -22,11 +23,12 @@ import { buildFlowHref } from "@/lib/auth-flow";
 import {
   formatBRL,
   formatDateShort,
-  getTicketCatalog,
+  getDemoTicketCatalog,
   WRISTBAND_COLORS,
   type TicketBatch,
   type WristbandColor,
 } from "@/lib/event-api";
+import { isCheckoutPreview, SALES_NOT_OPEN_MESSAGE } from "@/lib/checkout-api";
 import { pop, shake } from "@/lib/feedback";
 import styles from "./TicketLauncher.module.css";
 
@@ -44,6 +46,10 @@ interface TicketLauncherProps {
   eventName: string;
   scheduleLabel: string;
   isExample: boolean;
+  /** Tickets that came with the event; without them the example catalog loads. */
+  tickets?: TicketBatch[];
+  /** Element id where the actions are mirrored on desktop (summary card). */
+  actionsSlotId?: string;
 }
 
 type LoadState =
@@ -125,13 +131,14 @@ export function TicketLauncher({
   eventName,
   scheduleLabel,
   isExample,
+  tickets,
+  actionsSlotId,
 }: TicketLauncherProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
-  const shareRef = useRef<HTMLButtonElement>(null);
   const loadingRef = useRef(false);
   const toastTimer = useRef<number | undefined>(undefined);
   const closeTimer = useRef<number | undefined>(undefined);
@@ -142,6 +149,11 @@ export function TicketLauncher({
   const [closing, setClosing] = useState(false);
   const [navigating, setNavigating] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (actionsSlotId) setActionsSlot(document.getElementById(actionsSlotId));
+  }, [actionsSlotId]);
 
   const showToast = useCallback(
     (message: string, tone: Toast["tone"] = "success") => {
@@ -165,17 +177,17 @@ export function TicketLauncher({
     loadingRef.current = true;
     setLoad({ status: "loading" });
     try {
-      const catalog = await getTicketCatalog(slug);
+      const loaded = tickets ?? (await getDemoTicketCatalog(slug)).batches;
       const stored = readSelection(slug);
       const restored: Record<string, number> = {};
-      for (const batch of catalog.batches) {
+      for (const batch of loaded) {
         const qty = stored[batch.id];
         if (batch.status === "available" && qty > 0) {
           restored[batch.id] = Math.min(qty, batch.maxPerOrder);
         }
       }
       setQuantities(restored);
-      setLoad({ status: "ready", batches: catalog.batches });
+      setLoad({ status: "ready", batches: loaded });
     } catch (err) {
       setLoad({
         status: "error",
@@ -187,7 +199,7 @@ export function TicketLauncher({
     } finally {
       loadingRef.current = false;
     }
-  }, [slug]);
+  }, [slug, tickets]);
 
   const prefetch = useCallback(() => {
     if (load.status === "idle") void fetchCatalog();
@@ -281,6 +293,11 @@ export function TicketLauncher({
       showToast("Escolha pelo menos 1 ingresso para continuar", "error");
       return;
     }
+    if (!isExample && isCheckoutPreview) {
+      shake(continueRef.current);
+      showToast(SALES_NOT_OPEN_MESSAGE, "error");
+      return;
+    }
     const items = Object.entries(quantities)
       .filter(([, qty]) => qty > 0)
       .map(([batchId, qty]) => ({ batchId, qty }));
@@ -299,7 +316,7 @@ export function TicketLauncher({
     );
   };
 
-  const handleShare = async () => {
+  const handleShare = async (button: HTMLButtonElement | null) => {
     const url = window.location.href.split("#")[0];
     if (typeof navigator.share === "function") {
       try {
@@ -315,10 +332,10 @@ export function TicketLauncher({
     }
     try {
       await navigator.clipboard.writeText(url);
-      pop(shareRef.current);
+      pop(button);
       showToast("Link do evento copiado");
     } catch {
-      shake(shareRef.current);
+      shake(button);
       showToast("Não foi possível copiar o link", "error");
     }
   };
@@ -342,32 +359,37 @@ export function TicketLauncher({
 
   let cardIndex = 0;
 
+  const actionButtons = (
+    <>
+      <button
+        type="button"
+        className={styles.shareBtn}
+        onClick={(e) => void handleShare(e.currentTarget)}
+        aria-label="Compartilhar evento"
+      >
+        <ShareIcon />
+      </button>
+      <button
+        type="button"
+        className={styles.barCta}
+        onClick={openSheet}
+        onPointerEnter={prefetch}
+        onFocus={prefetch}
+        onTouchStart={prefetch}
+        aria-haspopup="dialog"
+      >
+        Escolher ingressos
+      </button>
+    </>
+  );
+
   return (
     <>
       <div className={styles.bar}>
-        <div className={styles.barInner}>
-          <button
-            ref={shareRef}
-            type="button"
-            className={styles.shareBtn}
-            onClick={() => void handleShare()}
-            aria-label="Compartilhar evento"
-          >
-            <ShareIcon />
-          </button>
-          <button
-            type="button"
-            className={styles.barCta}
-            onClick={openSheet}
-            onPointerEnter={prefetch}
-            onFocus={prefetch}
-            onTouchStart={prefetch}
-            aria-haspopup="dialog"
-          >
-            Escolher ingressos
-          </button>
-        </div>
+        <div className={styles.barInner}>{actionButtons}</div>
       </div>
+
+      {actionsSlot && createPortal(actionButtons, actionsSlot)}
 
       <div className={styles.toast} role="status" aria-live="polite">
         {!open && toastNode}
@@ -461,7 +483,9 @@ export function TicketLauncher({
                     {group.items.map((batch) => {
                       const qty = quantities[batch.id] ?? 0;
                       const available = batch.status === "available";
-                      const label = `${batch.ticketName}, ${batch.batchLabel}`;
+                      const label = [batch.ticketName, batch.batchLabel]
+                        .filter(Boolean)
+                        .join(", ");
                       const color = wristbandFor(
                         batch,
                         colorIndex.get(batch.id) ?? 0,
@@ -502,7 +526,10 @@ export function TicketLauncher({
                               )}
                             </div>
                             <span className={styles.price}>
-                              {formatBRL(batch.priceCents + batch.feeCents)}
+                              {/* Sold-out tickets come from the API without a price. */}
+                              {batch.priceCents > 0 || available
+                                ? formatBRL(batch.priceCents + batch.feeCents)
+                                : null}
                             </span>
                           </div>
 
@@ -514,7 +541,8 @@ export function TicketLauncher({
 
                           <div className={styles.cardFoot}>
                             <span className={styles.cardMeta}>
-                              {/^lote\b/i.test(batch.batchLabel)
+                              {!batch.batchLabel ||
+                              /^lote\b/i.test(batch.batchLabel)
                                 ? batch.batchLabel
                                 : `Lote: ${batch.batchLabel}`}
                             </span>

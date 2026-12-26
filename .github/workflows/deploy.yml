@@ -37,6 +37,7 @@ jobs:
       - name: Build for Cloudflare Workers
         env:
           NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
+          NEXT_PUBLIC_API_FEATURES: ${{ vars.NEXT_PUBLIC_API_FEATURES }}
           NEXT_PUBLIC_GOOGLE_AUTH_URL: ${{ vars.NEXT_PUBLIC_GOOGLE_AUTH_URL }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
         run: npm run build:cf

@@ -595,3 +595,50 @@
     transform: translateX(5px);
   }
 }
+
+/* "Já tenho conta / Criar conta" choice (real login) */
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform-origin: top;
+  animation: choiceIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.choiceText {
+  margin: 4px 0 2px;
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+@keyframes choiceIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Terms notice under the signup button */
+.legalNote {
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.legalNote a {
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-decoration-color: rgba(250, 250, 250, 0.25);
+}
+
+@media (hover: hover) {
+  .legalNote a:hover {
+    color: var(--ink-primary);
+  }
+}

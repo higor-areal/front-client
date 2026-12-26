@@ -1,4 +1,5 @@
 import type { TicketBatch } from "@/lib/event-api";
+import { apiBaseFor } from "@/lib/api-config";
 
 /**
  * Checkout API.
@@ -16,12 +17,13 @@ import type { TicketBatch } from "@/lib/event-api";
  * With NEXT_PUBLIC_API_BASE_URL empty everything runs in example mode.
  */
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
-  /\/+$/,
-  "",
-);
+const API_BASE_URL = apiBaseFor("checkout");
 
 export const isCheckoutPreview = !API_BASE_URL;
+
+/** Real events must never reach the example payment. */
+export const SALES_NOT_OPEN_MESSAGE =
+  "A compra online deste evento ainda não está disponível.";
 
 export const RESERVATION_MINUTES = 10;
 export const PIX_MINUTES = 30;

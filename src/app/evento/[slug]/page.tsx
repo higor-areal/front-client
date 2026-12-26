@@ -25,6 +25,8 @@ import styles from "./page.module.css";
 type Params = Promise<{ slug: string }>;
 
 const FALLBACK_COVER = "/event-cover-placeholder.jpg";
+/** Where TicketLauncher mirrors its actions inside the desktop summary card. */
+const TICKET_ACTIONS_SLOT = "ingressos-acoes";
 
 const loadEvent = cache(async (slug: string) => getEvent(slug));
 
@@ -46,10 +48,16 @@ export async function generateMetadata({
       title: event.name,
       description,
       type: "website",
-      images: [{ url: event.coverUrl ?? FALLBACK_COVER }],
+      images: [{ url: event.coverShareUrl ?? event.coverUrl ?? FALLBACK_COVER }],
     },
   };
 }
+
+const STATUS_LABEL: Partial<Record<NonNullable<EventDetails["status"]>, string>> = {
+  cancelling: "Evento cancelado",
+  cancelled: "Evento cancelado",
+  finished: "Evento encerrado",
+};
 
 function initials(name: string): string {
   return (
@@ -100,6 +108,7 @@ function InfoRow({
 
 function ProducerSection({ event }: { event: EventDetails }) {
   const { producer } = event;
+  if (!producer) return null;
   const stats: { key: string; value: ReactNode; label: string }[] = [];
 
   if (producer.rating != null) {
@@ -203,188 +212,208 @@ export default async function EventPage({ params }: { params: Params }) {
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
-  const profileHref = `/entrar?redirect=${encodeURIComponent(`/evento/${event.slug}`)}`;
   const coverUrl = event.coverUrl ?? FALLBACK_COVER;
+  const statusLabel = event.status && STATUS_LABEL[event.status];
 
   return (
     <div className={styles.page}>
       <Link
-        href={profileHref}
+        href="/perfil"
         prefetch
         className={styles.profileBtn}
-        aria-label="Entrar ou acessar meu perfil"
+        aria-label="Meus ingressos"
       >
         <UserIcon />
       </Link>
 
       <header className={styles.hero}>
         <div className={styles.cover}>
-          <img
-            src={coverUrl}
-            alt={event.coverUrl ? (event.coverAlt ?? "") : ""}
-            className={styles.coverImg}
-            fetchPriority="high"
-            decoding="async"
-          />
+          <picture>
+            {event.coverMobileUrl && (
+              <source media="(max-width: 767px)" srcSet={event.coverMobileUrl} />
+            )}
+            <img
+              src={coverUrl}
+              alt={event.coverUrl ? (event.coverAlt ?? "") : ""}
+              className={styles.coverImg}
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
         </div>
 
         <div className={styles.heroInner}>
           <h1 className={styles.title}>{event.name}</h1>
-          {event.ageRating && (
+          {(statusLabel || event.ageRating) && (
             <div className={styles.tags}>
-              <span className={styles.tag}>{event.ageRating}</span>
+              {statusLabel && <span className={styles.tag}>{statusLabel}</span>}
+              {event.ageRating && (
+                <span className={styles.tag}>{event.ageRating}</span>
+              )}
             </div>
           )}
         </div>
       </header>
 
       <main className={styles.column}>
-        {event.priceFromCents != null && (
-          <div className={styles.priceRow}>
-            <p className={styles.priceFrom}>
-              <strong>{formatBRLShort(event.priceFromCents)}</strong>
-              <span> / a partir</span>
-              {event.isExample && (
-                <span className={styles.tag}>Exemplo</span>
-              )}
-            </p>
-            {event.feesIncluded && (
-              <span className={styles.priceNote}>Taxas inclusas</span>
-            )}
-          </div>
-        )}
-
-        <ul className={styles.infoList}>
-          <InfoRow
-            icon={<CalendarIcon width={20} height={20} />}
-            title={schedule.dayWithYear}
-            subtitle={
-              event.endsAt ? `Das ${schedule.time}` : `Às ${schedule.time}`
-            }
-          />
-          <InfoRow
-            icon={<MapPinIcon width={20} height={20} />}
-            title={venue.name}
-            subtitle={fullAddress}
-            href="#local"
-          />
-          <InfoRow
-            icon={<StoreIcon width={20} height={20} />}
-            title={event.organizerName}
-            subtitle="Organizador"
-            href="#produtor"
-          />
-        </ul>
-
-        <section className={styles.section} aria-labelledby="detalhes-titulo">
-          <h2 id="detalhes-titulo" className={styles.sectionTitle}>
-            Detalhes
-          </h2>
-          <div className={styles.prose}>
-            {paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
-        </section>
-
-        {event.lineup && event.lineup.length > 0 && (
-          <section className={styles.section} aria-labelledby="lineup-titulo">
-            <h2 id="lineup-titulo" className={styles.sectionTitle}>
-              Lineup
-            </h2>
-            <ul className={styles.lineup}>
-              {event.lineup.map((item) => (
-                <li key={item.name} className={styles.lineupCard}>
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt=""
-                      className={styles.lineupImg}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className={styles.lineupMono} aria-hidden="true">
-                      {initials(item.name)}
-                    </span>
-                  )}
-                  <span className={styles.lineupName}>{item.name}</span>
-                  {item.startsAt && (
-                    <span className={styles.lineupTime}>
-                      Às {formatTime(item.startsAt)}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <hr className={styles.rule} />
-
-        <ProducerSection event={event} />
-
-        <section
-          className={styles.venue}
-          id="local"
-          aria-labelledby="local-titulo"
-        >
-          <h2 id="local-titulo" className={styles.srOnly}>
-            Local
-          </h2>
-          <div className={styles.infoRow}>
-            <span className={styles.infoIcon} aria-hidden="true">
-              <MapPinIcon width={20} height={20} />
-            </span>
-            <address className={styles.infoText}>
-              <span className={styles.infoTitle}>{venue.name}</span>
-              <span className={styles.infoSub}>{fullAddress}</span>
-            </address>
-          </div>
-
-          {venue.mapImageUrl && (
-            <figure className={styles.map}>
-              <a
-                href={venue.mapsUrl ?? "#local"}
-                target={venue.mapsUrl ? "_blank" : undefined}
-                rel={venue.mapsUrl ? "noopener noreferrer" : undefined}
-                className={styles.mapLink}
-                aria-label={
-                  venue.mapsUrl
-                    ? `Abrir ${venue.name} no mapa (abre em nova aba)`
-                    : undefined
-                }
-              >
-                <img
-                  src={venue.mapImageUrl}
-                  alt={`Mapa da região de ${venue.name}`}
-                  className={styles.mapImg}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className={styles.mapPin} aria-hidden="true">
-                  <MapPinIcon width={18} height={18} />
-                </span>
-                {venue.mapImageAttribution && (
-                  <span className={styles.mapCredit}>
-                    {venue.mapImageAttribution}
-                  </span>
+        {/* Desktop: sticky summary card. Below 1024px it is display: contents. */}
+        <div className={styles.summary}>
+          {event.priceFromCents != null && (
+            <div className={styles.priceRow}>
+              <p className={styles.priceFrom}>
+                <strong>{formatBRLShort(event.priceFromCents)}</strong>
+                <span> / a partir</span>
+                {event.isExample && (
+                  <span className={styles.tag}>Exemplo</span>
                 )}
-              </a>
-            </figure>
+              </p>
+              {event.feesIncluded && (
+                <span className={styles.priceNote}>Taxas inclusas</span>
+              )}
+            </div>
           )}
 
-          {venue.mapsUrl && (
-            <a
-              href={venue.mapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.directionsLink}
-            >
-              Como chegar
-              <ArrowUpRightIcon />
-            </a>
+          <ul className={styles.infoList}>
+            <InfoRow
+              icon={<CalendarIcon width={20} height={20} />}
+              title={schedule.dayWithYear}
+              subtitle={
+                event.endsAt ? `Das ${schedule.time}` : `Às ${schedule.time}`
+              }
+            />
+            <InfoRow
+              icon={<MapPinIcon width={20} height={20} />}
+              title={venue.name}
+              subtitle={fullAddress}
+              href="#local"
+            />
+            {event.organizerName && (
+              <InfoRow
+                icon={<StoreIcon width={20} height={20} />}
+                title={event.organizerName}
+                subtitle="Organizador"
+                href={event.producer ? "#produtor" : undefined}
+              />
+            )}
+          </ul>
+
+          <div
+            id={TICKET_ACTIONS_SLOT}
+            className={styles.summaryActions}
+          />
+        </div>
+
+        <div className={styles.content}>
+          <section className={styles.section} aria-labelledby="detalhes-titulo">
+            <h2 id="detalhes-titulo" className={styles.sectionTitle}>
+              Detalhes
+            </h2>
+            <div className={styles.prose}>
+              {paragraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          </section>
+
+          {event.lineup && event.lineup.length > 0 && (
+            <section className={styles.section} aria-labelledby="lineup-titulo">
+              <h2 id="lineup-titulo" className={styles.sectionTitle}>
+                Lineup
+              </h2>
+              <ul className={styles.lineup}>
+                {event.lineup.map((item) => (
+                  <li key={item.name} className={styles.lineupCard}>
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        className={styles.lineupImg}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className={styles.lineupMono} aria-hidden="true">
+                        {initials(item.name)}
+                      </span>
+                    )}
+                    <span className={styles.lineupName}>{item.name}</span>
+                    {item.startsAt && (
+                      <span className={styles.lineupTime}>
+                        Às {formatTime(item.startsAt)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-        </section>
+
+          <hr className={styles.rule} />
+
+          <ProducerSection event={event} />
+
+          <section
+            className={styles.venue}
+            id="local"
+            aria-labelledby="local-titulo"
+          >
+            <h2 id="local-titulo" className={styles.srOnly}>
+              Local
+            </h2>
+            <div className={styles.infoRow}>
+              <span className={styles.infoIcon} aria-hidden="true">
+                <MapPinIcon width={20} height={20} />
+              </span>
+              <address className={styles.infoText}>
+                <span className={styles.infoTitle}>{venue.name}</span>
+                <span className={styles.infoSub}>{fullAddress}</span>
+              </address>
+            </div>
+
+            {venue.mapImageUrl && (
+              <figure className={styles.map}>
+                <a
+                  href={venue.mapsUrl ?? "#local"}
+                  target={venue.mapsUrl ? "_blank" : undefined}
+                  rel={venue.mapsUrl ? "noopener noreferrer" : undefined}
+                  className={styles.mapLink}
+                  aria-label={
+                    venue.mapsUrl
+                      ? `Abrir ${venue.name} no mapa (abre em nova aba)`
+                      : undefined
+                  }
+                >
+                  <img
+                    src={venue.mapImageUrl}
+                    alt={`Mapa da região de ${venue.name}`}
+                    className={styles.mapImg}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className={styles.mapPin} aria-hidden="true">
+                    <MapPinIcon width={18} height={18} />
+                  </span>
+                  {venue.mapImageAttribution && (
+                    <span className={styles.mapCredit}>
+                      {venue.mapImageAttribution}
+                    </span>
+                  )}
+                </a>
+              </figure>
+            )}
+
+            {venue.mapsUrl && (
+              <a
+                href={venue.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.directionsLink}
+              >
+                Como chegar
+                <ArrowUpRightIcon />
+              </a>
+            )}
+          </section>
+        </div>
 
         <hr className={styles.rule} />
 
@@ -393,7 +422,7 @@ export default async function EventPage({ params }: { params: Params }) {
             <a href="/ajuda">Ajuda</a>
             <a href="/termos">Termos</a>
             <a href="/privacidade">Privacidade</a>
-            <a href="#produtor">Produtor</a>
+            {event.producer && <a href="#produtor">Produtor</a>}
           </nav>
           <p className={styles.footerBrand}>
             <img src="/brand-icon.svg" alt="" width={20} height={20} />
@@ -407,6 +436,8 @@ export default async function EventPage({ params }: { params: Params }) {
         eventName={event.name}
         scheduleLabel={schedule.short}
         isExample={event.isExample}
+        tickets={event.tickets}
+        actionsSlotId={TICKET_ACTIONS_SLOT}
       />
     </div>
   );

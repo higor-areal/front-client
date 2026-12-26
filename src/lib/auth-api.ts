@@ -75,10 +75,9 @@ export interface AuthSuccessResult {
   redirectTo: string;
 }
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(
-  /\/+$/,
-  "",
-);
+// Legacy contract (/auth/check-contact, /auth/login…) never existed in the API.
+// Real login goes through src/lib/customer-auth.ts; this file is example mode only.
+const API_BASE_URL = "";
 
 const GOOGLE_AUTH_URL = process.env.NEXT_PUBLIC_GOOGLE_AUTH_URL ?? "";
 

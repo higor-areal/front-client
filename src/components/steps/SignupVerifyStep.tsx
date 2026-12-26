@@ -15,6 +15,7 @@ import {
   writeAuthDraft,
   type FlowQueryParams,
 } from "@/lib/auth-flow";
+import { authRequestCode, isAuthLive } from "@/lib/customer-auth";
 import { AlertCircleIcon, SpinnerIcon } from "../Icons";
 import {
   CodeInput,
@@ -28,11 +29,16 @@ import styles from "../AuthShell.module.css";
 interface SignupVerifyStepProps {
   eventContext: EventContextSummary | null;
   query: FlowQueryParams;
+  /** "device" = existing account confirming a new phone (real login only). */
+  purpose?: "signup" | "device";
 }
+
+const RESEND_SECONDS = isAuthLive ? 60 : 30;
 
 export function SignupVerifyStep({
   eventContext,
   query,
+  purpose = "signup",
 }: SignupVerifyStepProps) {
   const router = useRouter();
 
@@ -45,12 +51,32 @@ export function SignupVerifyStep({
   );
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
-  const [cooldown, setCooldown] = useState(30);
+  const [cooldown, setCooldown] = useState(RESEND_SECONDS);
+  const [errorKey, setErrorKey] = useState(0);
   const [codeError, setCodeError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     const draft = readAuthDraft();
+    if (isAuthLive) {
+      if (!draft.contact || !draft.challengeId) {
+        router.replace(buildFlowHref("/entrar", query));
+        return;
+      }
+      setChannel("whatsapp");
+      setContact(draft.contact);
+      if (draft.codeSentAt) {
+        const elapsed = Math.floor((Date.now() - draft.codeSentAt) / 1000);
+        setCooldown(Math.max(0, RESEND_SECONDS - elapsed));
+      }
+      if (draft.codeError) {
+        setFormError(draft.codeError);
+        setErrorKey((k) => k + 1);
+        writeAuthDraft({ codeError: undefined });
+      }
+      setReady(true);
+      return;
+    }
     if (draft.contact) {
       setChannel(draft.channel);
       setContact(draft.contact);
@@ -94,6 +120,15 @@ export function SignupVerifyStep({
       return;
     }
 
+    if (isAuthLive) {
+      // The API checks the code together with the PIN in the last step.
+      writeAuthDraft({ code: codeValue, verified: true, codeError: undefined });
+      router.push(
+        buildFlowHref(purpose === "device" ? "/entrar/pin" : "/cadastro/nome", query),
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const result = await verifyCode({
@@ -132,13 +167,30 @@ export function SignupVerifyStep({
     if (cooldown > 0 || resending || submitting) return;
     setResending(true);
     setFormError(null);
+    if (isAuthLive) {
+      try {
+        const { challengeId } = await authRequestCode(
+          contact,
+          purpose === "device" ? "login" : "signup",
+        );
+        writeAuthDraft({ challengeId, code: undefined, codeSentAt: Date.now() });
+        setCodeSlots(createEmptySlots(6));
+        setCooldown(RESEND_SECONDS);
+      } catch (err) {
+        setFormError(err instanceof Error ? err.message : "Não foi possível reenviar o código agora.");
+        setErrorKey((k) => k + 1);
+      } finally {
+        setResending(false);
+      }
+      return;
+    }
     try {
       await sendVerificationCode({
         channel,
         identifier: contact,
         purpose: "signup",
       });
-      setCooldown(30);
+      setCooldown(RESEND_SECONDS);
     } catch (err) {
       setFormError(
         err instanceof Error
@@ -157,12 +209,14 @@ export function SignupVerifyStep({
       eventContext={eventContext}
       query={query}
       backHref={entryHref}
-      stepProgress={{ current: 1, total: 3 }}
+      stepProgress={purpose === "signup" ? { current: 1, total: 3 } : undefined}
     >
       <h1 className={styles.heading}>
-        {channel === "whatsapp"
-          ? "Confirme seu WhatsApp"
-          : "Confirme seu e-mail"}
+        {purpose === "device"
+          ? "Confirme que é você"
+          : channel === "whatsapp"
+            ? "Confirme seu WhatsApp"
+            : "Confirme seu e-mail"}
       </h1>
       <p className={styles.contactLine}>
         Código enviado para{" "}
@@ -177,7 +231,7 @@ export function SignupVerifyStep({
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         {formError && (
-          <div className={styles.alertError} role="alert">
+          <div key={errorKey} className={styles.alertError} role="alert">
             <AlertCircleIcon className={styles.alertIcon} />
             <span>{formError}</span>
           </div>

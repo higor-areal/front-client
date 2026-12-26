@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   signupQuick,
@@ -13,8 +14,10 @@ import {
   clearAuthDraft,
   readAuthDraft,
   sanitizeRelativeRedirect,
+  writeAuthDraft,
   type FlowQueryParams,
 } from "@/lib/auth-flow";
+import { AuthApiError, authSignup, isAuthLive } from "@/lib/customer-auth";
 import {
   AlertCircleIcon,
   EyeIcon,
@@ -53,9 +56,19 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
   const [pinError, setPinError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [authResult, setAuthResult] = useState<AuthSuccessResult | null>(null);
+  const [errorKey, setErrorKey] = useState(0);
 
   useEffect(() => {
     const draft = readAuthDraft();
+    if (isAuthLive && !(draft.challengeId && draft.code && draft.cpf && draft.fullName)) {
+      router.replace(
+        buildFlowHref(
+          !draft.contact ? "/entrar" : !draft.code ? "/cadastro/verificar" : "/cadastro/nome",
+          query,
+        ),
+      );
+      return;
+    }
     if (draft.contact && draft.verified && draft.fullName) {
       setChannel(draft.channel);
       setContact(draft.contact);
@@ -95,6 +108,41 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
     }
 
     setSubmitting(true);
+    if (isAuthLive) {
+      const draft = readAuthDraft();
+      try {
+        const result = await authSignup({
+          contact,
+          challengeId: draft.challengeId ?? "",
+          code: draft.code ?? "",
+          pin: joinSlots(pinSlots),
+          name: fullName,
+          cpf: draft.cpf ?? "",
+        });
+        if (!result.session) {
+          // Account created; the session could not open. Log in with the new PIN.
+          writeAuthDraft({ mode: undefined, challengeId: undefined, code: undefined, cpf: undefined });
+          router.push(buildFlowHref("/entrar/pin", query));
+          return;
+        }
+        clearAuthDraft();
+        window.location.assign(
+          safeRedirect ||
+            (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),
+        );
+        return;
+      } catch (err) {
+        if (err instanceof AuthApiError && err.code === "signup_rejected") {
+          writeAuthDraft({ code: undefined, codeError: err.message });
+          router.push(buildFlowHref("/cadastro/verificar", query));
+          return;
+        }
+        setFormError(err instanceof Error ? err.message : "Não foi possível criar sua conta agora.");
+        setErrorKey((k) => k + 1);
+        setSubmitting(false);
+        return;
+      }
+    }
     try {
       const result = await signupQuick({
         name: fullName,
@@ -155,7 +203,7 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             {formError && (
-              <div className={styles.alertError} role="alert">
+              <div key={errorKey} className={styles.alertError} role="alert">
                 <AlertCircleIcon className={styles.alertIcon} />
                 <span>{formError}</span>
               </div>
@@ -201,6 +249,12 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
                 {eventContext ? "Finalizar e pagar" : "Finalizar cadastro"}
               </span>
             </button>
+
+            <p className={styles.legalNote}>
+              Ao criar a conta, você concorda com os{" "}
+              <Link href="/termos" target="_blank">Termos de uso</Link> e a{" "}
+              <Link href="/privacidade" target="_blank">Política de privacidade</Link>.
+            </p>
           </form>
 
           <div className={styles.utilityRow}>

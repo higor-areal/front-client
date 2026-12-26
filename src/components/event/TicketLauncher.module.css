@@ -810,3 +810,14 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
 }
+
+/* Desktop: the actions live in the page's sticky summary card instead */
+@media (min-width: 1024px) {
+  .bar {
+    display: none;
+  }
+
+  .toast {
+    bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+}

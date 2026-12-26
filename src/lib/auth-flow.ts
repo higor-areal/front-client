@@ -6,6 +6,14 @@ export interface AuthFlowDraft {
   verified: boolean;
   verificationToken?: string;
   fullName: string;
+  /** Real-API flow: "device" = existing account on a new phone, "signup" = new account. */
+  mode?: "device" | "signup";
+  challengeId?: string;
+  code?: string;
+  cpf?: string;
+  /** Error to show on the code screen after a later step rejected the code. */
+  codeError?: string;
+  codeSentAt?: number;
 }
 
 export interface FlowQueryParams {
@@ -52,6 +60,13 @@ export function readAuthDraft(): AuthFlowDraft {
           ? parsed.verificationToken
           : undefined,
       fullName: typeof parsed.fullName === "string" ? parsed.fullName : "",
+      mode:
+        parsed.mode === "device" || parsed.mode === "signup" ? parsed.mode : undefined,
+      challengeId: typeof parsed.challengeId === "string" ? parsed.challengeId : undefined,
+      code: typeof parsed.code === "string" ? parsed.code : undefined,
+      cpf: typeof parsed.cpf === "string" ? parsed.cpf : undefined,
+      codeError: typeof parsed.codeError === "string" ? parsed.codeError : undefined,
+      codeSentAt: typeof parsed.codeSentAt === "number" ? parsed.codeSentAt : undefined,
     };
   } catch {
     return DEFAULT_DRAFT;
