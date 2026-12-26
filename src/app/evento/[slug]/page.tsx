@@ -10,6 +10,7 @@ import {
   StoreIcon,
   UserIcon,
 } from "@/components/Icons";
+import { EventDescription } from "@/components/event/EventDescription";
 import { TicketLauncher } from "@/components/event/TicketLauncher";
 import {
   formatBRLShort,
@@ -308,11 +309,7 @@ export default async function EventPage({ params }: { params: Params }) {
             <h2 id="detalhes-titulo" className={styles.sectionTitle}>
               Detalhes
             </h2>
-            <div className={styles.prose}>
-              {paragraphs.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
+            <EventDescription paragraphs={paragraphs} />
           </section>
 
           {event.lineup && event.lineup.length > 0 && (

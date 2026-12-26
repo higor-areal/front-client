@@ -1,0 +1,66 @@
+/* Uses the type scale (--fs-*) set by the event page. */
+
+.prose {
+  --fold-em: 11;
+  max-width: 56ch;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--ink-secondary);
+  transition: max-height 360ms var(--ease-out-expo);
+}
+
+.prose p + p {
+  margin-top: 14px;
+}
+
+.folded {
+  max-height: calc(var(--fold-em) * 1em);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+}
+
+/* Same voice as "Como chegar" */
+.toggle {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-decoration-color: rgba(250, 250, 250, 0.28);
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .toggle:hover {
+    text-decoration-color: var(--ink-primary);
+  }
+}
+
+.chevron,
+.chevronUp {
+  transition: transform var(--dur-normal) var(--ease-out-expo);
+}
+
+.chevron {
+  transform: rotate(90deg);
+}
+
+.chevronUp {
+  transform: rotate(-90deg);
+}
+
+@media (min-width: 1024px) {
+  .prose {
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+}
