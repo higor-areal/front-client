@@ -163,7 +163,7 @@ function buildDemoEvent(slug: string): EventDetails {
       district: "Barra Funda",
       city: "São Paulo",
       state: "SP",
-      mapImageUrl: "/demo/evento-exemplo-mapa.jpg",
+      mapImageUrl: "/demo/evento-exemplo-mapa.webp",
       mapImageAttribution: "© colaboradores do OpenStreetMap",
       mapsUrl:
         "https://www.google.com/maps/search/?api=1&query=Av.+Marqu%C3%AAs+de+S%C3%A3o+Vicente%2C+1200%2C+S%C3%A3o+Paulo",

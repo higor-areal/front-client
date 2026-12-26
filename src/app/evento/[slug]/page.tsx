@@ -26,6 +26,9 @@ import styles from "./page.module.css";
 type Params = Promise<{ slug: string }>;
 
 const FALLBACK_COVER = "/event-cover-placeholder.jpg";
+/** Blurred, generic map: fills the block without pointing to a real address. */
+const FALLBACK_MAP = "/demo/evento-exemplo-mapa.webp";
+const FALLBACK_MAP_CREDIT = "© colaboradores do OpenStreetMap";
 /** Where TicketLauncher mirrors its actions inside the desktop summary card. */
 const TICKET_ACTIONS_SLOT = "ingressos-acoes";
 
@@ -215,6 +218,24 @@ export default async function EventPage({ params }: { params: Params }) {
     .filter(Boolean);
   const coverUrl = event.coverUrl ?? FALLBACK_COVER;
   const statusLabel = event.status && STATUS_LABEL[event.status];
+  const mapCredit = venue.mapImageUrl
+    ? venue.mapImageAttribution
+    : FALLBACK_MAP_CREDIT;
+  const mapContent = (
+    <>
+      <img
+        src={venue.mapImageUrl ?? FALLBACK_MAP}
+        alt={venue.mapImageUrl ? `Mapa da região de ${venue.name}` : ""}
+        className={styles.mapImg}
+        loading="lazy"
+        decoding="async"
+      />
+      <span className={styles.mapPin} aria-hidden="true">
+        <MapPinIcon width={18} height={18} />
+      </span>
+      {mapCredit && <span className={styles.mapCredit}>{mapCredit}</span>}
+    </>
+  );
 
   return (
     <div className={styles.page}>
@@ -366,37 +387,21 @@ export default async function EventPage({ params }: { params: Params }) {
               </address>
             </div>
 
-            {venue.mapImageUrl && (
-              <figure className={styles.map}>
+            <figure className={styles.map}>
+              {venue.mapsUrl ? (
                 <a
-                  href={venue.mapsUrl ?? "#local"}
-                  target={venue.mapsUrl ? "_blank" : undefined}
-                  rel={venue.mapsUrl ? "noopener noreferrer" : undefined}
+                  href={venue.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className={styles.mapLink}
-                  aria-label={
-                    venue.mapsUrl
-                      ? `Abrir ${venue.name} no mapa (abre em nova aba)`
-                      : undefined
-                  }
+                  aria-label={`Abrir ${venue.name} no mapa (abre em nova aba)`}
                 >
-                  <img
-                    src={venue.mapImageUrl}
-                    alt={`Mapa da região de ${venue.name}`}
-                    className={styles.mapImg}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span className={styles.mapPin} aria-hidden="true">
-                    <MapPinIcon width={18} height={18} />
-                  </span>
-                  {venue.mapImageAttribution && (
-                    <span className={styles.mapCredit}>
-                      {venue.mapImageAttribution}
-                    </span>
-                  )}
+                  {mapContent}
                 </a>
-              </figure>
-            )}
+              ) : (
+                <div className={styles.mapLink}>{mapContent}</div>
+              )}
+            </figure>
 
             {venue.mapsUrl && (
               <a

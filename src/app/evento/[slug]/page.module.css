@@ -499,7 +499,7 @@
 }
 
 @media (hover: hover) {
-  .mapLink:hover .mapImg {
+  a.mapLink:hover .mapImg {
   filter: grayscale(1) invert(1) brightness(0.95) contrast(0.95);
   }
 }
