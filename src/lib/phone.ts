@@ -30,8 +30,20 @@ export function isValidBrWhatsApp(raw: string): boolean {
   return true;
 }
 
+/**
+ * Canonicalizes a Brazilian mobile number to 11 national digits (DDD + 9 + 8 digits).
+ * When a user omits the leading 9 (10 digits), inserts it after the 2-digit DDD.
+ */
+function canonicalBrMobileDigits(raw: string): string {
+  const digits = normalizeBrNationalDigits(raw);
+  if (digits.length === 10) {
+    return `${digits.slice(0, 2)}9${digits.slice(2)}`;
+  }
+  return digits;
+}
+
 export function toE164Br(raw: string): string {
-  return `+55${normalizeBrNationalDigits(raw)}`;
+  return `+55${canonicalBrMobileDigits(raw)}`;
 }
 
 export function maskContact(channel: "whatsapp" | "email", value: string): string {
