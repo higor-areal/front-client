@@ -15,7 +15,13 @@ import {
   writeAuthDraft,
   type FlowQueryParams,
 } from "@/lib/auth-flow";
-import { authRequestCode, isAuthLive } from "@/lib/customer-auth";
+import {
+  AuthApiError,
+  authRequestDeviceCode,
+  authRequestSignupCode,
+  authVerifyDevice,
+  isAuthLive,
+} from "@/lib/customer-auth";
 import { AlertCircleIcon, SpinnerIcon } from "../Icons";
 import {
   CodeInput,
@@ -65,7 +71,9 @@ export function SignupVerifyStep({
       }
       setChannel("whatsapp");
       setContact(draft.contact);
-      if (draft.codeSentAt) {
+      if (draft.codeSentAt === 0) {
+        setCooldown(0);
+      } else if (draft.codeSentAt) {
         const elapsed = Math.floor((Date.now() - draft.codeSentAt) / 1000);
         setCooldown(Math.max(0, RESEND_SECONDS - elapsed));
       }
@@ -121,11 +129,55 @@ export function SignupVerifyStep({
     }
 
     if (isAuthLive) {
-      // The API checks the code together with the PIN in the last step.
+      if (purpose === "device") {
+        const draft = readAuthDraft();
+        if (!draft.challengeId) {
+          setFormError("Este código expirou. Peça um novo código.");
+          setCooldown(0);
+          setErrorKey((k) => k + 1);
+          return;
+        }
+        setSubmitting(true);
+        try {
+          await authVerifyDevice(contact, draft.challengeId, codeValue);
+          writeAuthDraft({
+            verified: true,
+            mode: undefined,
+            challengeId: undefined,
+            code: undefined,
+            codeError: undefined,
+          });
+          router.push(buildFlowHref("/entrar/pin", query));
+          return;
+        } catch (err) {
+          const code = err instanceof AuthApiError ? err.code : "";
+          setFormError(
+            err instanceof Error
+              ? err.message
+              : "Código inválido ou expirado. Tente novamente.",
+          );
+          if (
+            code === "wrong_device_code" ||
+            code === "invalid_code" ||
+            code === "device_challenge_closed" ||
+            code === "invalid_challenge_id"
+          ) {
+            setCodeSlots(createEmptySlots(6));
+          }
+          if (code === "device_challenge_closed" || code === "invalid_challenge_id") {
+            setCooldown(0);
+          }
+          if (err instanceof AuthApiError && err.retryAfter) {
+            setCooldown(err.retryAfter);
+          }
+          setErrorKey((k) => k + 1);
+          setSubmitting(false);
+          return;
+        }
+      }
+      // Signup: the API checks the code together with the PIN in the last step.
       writeAuthDraft({ code: codeValue, verified: true, codeError: undefined });
-      router.push(
-        buildFlowHref(purpose === "device" ? "/entrar/pin" : "/cadastro/nome", query),
-      );
+      router.push(buildFlowHref("/cadastro/nome", query));
       return;
     }
 
@@ -169,15 +221,18 @@ export function SignupVerifyStep({
     setFormError(null);
     if (isAuthLive) {
       try {
-        const { challengeId } = await authRequestCode(
-          contact,
-          purpose === "device" ? "login" : "signup",
-        );
-        writeAuthDraft({ challengeId, code: undefined, codeSentAt: Date.now() });
+        const { challengeId } =
+          purpose === "device"
+            ? await authRequestDeviceCode(contact)
+            : await authRequestSignupCode(contact);
+        writeAuthDraft({ challengeId, code: undefined, codeError: undefined, codeSentAt: Date.now() });
         setCodeSlots(createEmptySlots(6));
         setCooldown(RESEND_SECONDS);
       } catch (err) {
         setFormError(err instanceof Error ? err.message : "Não foi possível reenviar o código agora.");
+        if (err instanceof AuthApiError && err.retryAfter) {
+          setCooldown(err.retryAfter);
+        }
         setErrorKey((k) => k + 1);
       } finally {
         setResending(false);
@@ -243,6 +298,7 @@ export function SignupVerifyStep({
           </label>
 
           <CodeInput
+            key={errorKey}
             idPrefix="verify-code"
             length={6}
             slots={codeSlots}

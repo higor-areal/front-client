@@ -38,6 +38,15 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
     if (draft.contact && draft.verified) {
       setFullName(draft.fullName);
       setCpf(draft.cpf ? formatCpf(draft.cpf) : "");
+      if (draft.nameError) {
+        setNameError(draft.nameError);
+      }
+      if (draft.cpfError) {
+        setCpfError(draft.cpfError);
+      }
+      if (draft.nameError || draft.cpfError) {
+        writeAuthDraft({ nameError: undefined, cpfError: undefined });
+      }
       setReady(true);
       return;
     }
@@ -69,7 +78,7 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
 
     const cleaned = fullName.trim().replace(/\s+/g, " ");
     let invalid = false;
-    if (cleaned.split(" ").length < 2) {
+    if (cleaned.length < 2 || cleaned.length > 150 || cleaned.split(" ").length < 2) {
       setNameError("Digite nome e sobrenome.");
       shake(document.querySelector("[data-field='name']"));
       invalid = true;

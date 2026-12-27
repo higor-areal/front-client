@@ -1,78 +1,348 @@
 /**
- * Browser side of the real login. Talks only to the site's /api/auth routes.
- * On when NEXT_PUBLIC_API_FEATURES includes "auth".
+ * Direct browser client for the production customer auth API.
+ * Uses httpOnly cookies (customer_device, customer_session) managed by the API
+ * with credentials: "include" and browser-enforced Origin headers.
+ *
+ * Active when NEXT_PUBLIC_API_BASE_URL is set and NEXT_PUBLIC_API_FEATURES
+ * includes "auth" (enabled by default).
  */
-import { isApiFeatureOn } from "@/lib/api-config";
+import { apiBaseFor } from "@/lib/api-config";
 import { toE164Br } from "@/lib/phone";
 
-export const isAuthLive = isApiFeatureOn("auth");
+const API_BASE_URL = apiBaseFor("auth");
+
+export const isAuthLive = Boolean(API_BASE_URL);
+
+const KNOWN_DEVICE_KEY = "il_device_hint_v1";
 
 export class AuthApiError extends Error {
   constructor(
     message: string,
     readonly code: string,
     readonly status: number,
+    readonly retryAfter?: number,
   ) {
     super(message);
     this.name = "AuthApiError";
   }
 }
 
-async function call<T>(action: string, body?: Record<string, unknown>): Promise<T> {
+const ERROR_MESSAGES: Record<string, string> = {
+  invalid_request: "Confira os dados digitados e tente de novo.",
+  payload_too_large: "Os dados enviados são muito grandes. Tente de novo.",
+  origin_not_allowed:
+    "Este endereço não tem permissão para acessar o login. Abra o site oficial do Ingresso Livre.",
+  invalid_phone: "Número de WhatsApp inválido. Confira com DDD.",
+  invalid_challenge_id: "Este código não é mais válido. Peça um novo código.",
+  invalid_code: "Digite os 6 dígitos do código enviado no WhatsApp.",
+  invalid_name: "Confira seu nome completo (sem símbolos especiais).",
+  invalid_cpf: "CPF inválido. Confira os números digitados.",
+  invalid_pin: "O PIN precisa ter 4 dígitos numéricos.",
+  wrong_signup_code:
+    "Código incorreto. Confira os 6 dígitos — na terceira tentativa o código é encerrado.",
+  signup_challenge_closed: "Este código expirou ou foi encerrado. Peça um novo código.",
+  cpf_taken: "Este CPF já tem uma conta no Ingresso Livre.",
+  wrong_device_code:
+    "Código incorreto. Confira os 6 dígitos — na terceira tentativa o código é encerrado.",
+  device_challenge_closed: "Este código expirou ou foi encerrado. Peça um novo código.",
+  wrong_pin:
+    "PIN incorreto. Confira os 4 dígitos — 3 erros seguidos bloqueiam o PIN.",
+  device_not_recognized:
+    "Precisamos confirmar este aparelho com um código no WhatsApp.",
+  pin_blocked:
+    "Seu PIN foi bloqueado após 3 tentativas incorretas. Crie um novo PIN para continuar.",
+  wrong_pin_reset_code:
+    "Código incorreto. Confira os 6 dígitos — na terceira tentativa o código é encerrado.",
+  pin_reset_challenge_closed:
+    "Este código expirou ou foi encerrado. Confira o telefone ou peça um novo código.",
+  invalid_session: "Sua sessão expirou. Entre de novo para continuar.",
+  too_many_attempts: "Muitas tentativas seguidas. Aguarde um momento e tente de novo.",
+  signup_challenge_unavailable:
+    "Não foi possível enviar o código agora. Tente de novo em instantes.",
+  signup_unavailable:
+    "O cadastro está indisponível agora. Tente de novo com os mesmos dados.",
+  signup_failed: "Não foi possível concluir o cadastro agora. Tente de novo.",
+  device_challenge_unavailable:
+    "Não foi possível enviar o código agora. Tente de novo em instantes.",
+  device_unavailable:
+    "Não foi possível confirmar o aparelho agora. Tente de novo em instantes.",
+  device_failed: "Não foi possível confirmar o aparelho agora. Tente de novo.",
+  login_unavailable:
+    "O login está indisponível agora. Tente de novo em instantes.",
+  login_failed: "Não foi possível entrar agora. Tente de novo.",
+  session_unavailable:
+    "Não foi possível verificar sua sessão agora. Tente de novo em instantes.",
+  pin_reset_challenge_unavailable:
+    "Não foi possível enviar o código agora. Tente de novo em instantes.",
+  pin_reset_unavailable:
+    "Não foi possível trocar o PIN agora. Tente de novo com os mesmos dados.",
+  pin_reset_failed: "Não foi possível trocar o PIN agora. Tente de novo.",
+  disabled: "O login está desligado no servidor no momento.",
+  unavailable: "O login está indisponível agora. Tente de novo em instantes.",
+};
+
+function parseRetryAfter(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const secs = Number(header.trim());
+  if (Number.isFinite(secs) && secs > 0) return Math.ceil(secs);
+  const dateMs = Date.parse(header);
+  if (!Number.isNaN(dateMs)) {
+    const diff = Math.ceil((dateMs - Date.now()) / 1000);
+    return diff > 0 ? diff : undefined;
+  }
+  return undefined;
+}
+
+function formatRetryMessage(retryAfter?: number): string {
+  if (!retryAfter) return ERROR_MESSAGES.too_many_attempts;
+  if (retryAfter < 60) {
+    return `Muitas tentativas seguidas. Aguarde ${retryAfter}s e tente de novo.`;
+  }
+  const mins = Math.ceil(retryAfter / 60);
+  return `Muitas tentativas seguidas. Aguarde cerca de ${mins} min e tente de novo.`;
+}
+
+function messageFor(code: string, status: number, retryAfter?: number): string {
+  if (code === "too_many_attempts" || status === 429) {
+    return formatRetryMessage(retryAfter);
+  }
+  if (code && ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
+  if (status === 404) return ERROR_MESSAGES.disabled;
+  return ERROR_MESSAGES.unavailable;
+}
+
+async function callApi<T>(
+  path: string,
+  init: { method?: "GET" | "POST" | "DELETE"; body?: Record<string, unknown> } = {},
+): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new AuthApiError(ERROR_MESSAGES.disabled, "disabled", 503);
+  }
+
   let res: Response;
   try {
-    res = await fetch(`/api/auth/${action}`, {
-      method: body ? "POST" : "GET",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: "same-origin",
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      method: init.method ?? (init.body ? "POST" : "GET"),
+      headers: init.body ? { "Content-Type": "application/json" } : undefined,
+      body: init.body ? JSON.stringify(init.body) : undefined,
+      credentials: "include",
       cache: "no-store",
     });
   } catch {
-    throw new AuthApiError("Sem conexão. Confira sua internet e tente de novo.", "network", 0);
-  }
-  const data = (await res.json().catch(() => ({}))) as { code?: string; message?: string } & T;
-  if (!res.ok) {
     throw new AuthApiError(
-      data.message ?? "Não foi possível continuar agora. Tente de novo.",
-      data.code ?? "unavailable",
-      res.status,
+      "Sem conexão. Confira sua internet e tente de novo.",
+      "network",
+      0,
     );
   }
-  return data;
+
+  const data =
+    res.status === 204
+      ? null
+      : ((await res.json().catch(() => null)) as
+          | ({ code?: string; message?: string } & Record<string, unknown>)
+          | null);
+
+  if (!res.ok) {
+    const code =
+      typeof data?.code === "string" && data.code
+        ? data.code
+        : res.status === 404
+          ? "disabled"
+          : res.status === 429
+            ? "too_many_attempts"
+            : "unavailable";
+    const retryAfter = parseRetryAfter(res.headers.get("retry-after"));
+    throw new AuthApiError(messageFor(code, res.status, retryAfter), code, res.status, retryAfter);
+  }
+
+  return (data ?? undefined) as T;
 }
+
+/* ---------- Privacy-safe local hint for known-device fast path ---------- */
+
+function phoneFingerprint(contact: string): string {
+  const normalized = toE164Br(contact);
+  // Two 32-bit FNV-1a passes so no raw phone number is ever persisted in localStorage.
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < normalized.length; i++) {
+    const c = normalized.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619);
+    h2 = Math.imul(h2 ^ (c + i), 2246822519);
+  }
+  return `${(h1 >>> 0).toString(36)}-${(h2 >>> 0).toString(36)}`;
+}
+
+export function isKnownDevicePhone(contact: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const stored = window.localStorage.getItem(KNOWN_DEVICE_KEY);
+    return Boolean(stored) && stored === phoneFingerprint(contact);
+  } catch {
+    return false;
+  }
+}
+
+export function markKnownDevicePhone(contact: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(KNOWN_DEVICE_KEY, phoneFingerprint(contact));
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export function clearKnownDevicePhone(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(KNOWN_DEVICE_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+/* ---------- Endpoints ---------- */
 
 const phoneOf = (contact: string) => toE164Br(contact);
 
-export const authStart = (contact: string) =>
-  call<{ next: "pin" | "choose" }>("start", { phone: phoneOf(contact) });
+export async function authRequestSignupCode(contact: string): Promise<{ challengeId: string }> {
+  const data = await callApi<{ challenge_id?: string }>("/customers/signup-challenges", {
+    method: "POST",
+    body: { phone: phoneOf(contact) },
+  });
+  if (typeof data?.challenge_id !== "string" || !data.challenge_id) {
+    throw new AuthApiError(ERROR_MESSAGES.signup_challenge_unavailable, "unavailable", 503);
+  }
+  return { challengeId: data.challenge_id };
+}
 
-export const authRequestCode = (contact: string, intent: "login" | "signup") =>
-  call<{ challengeId: string }>("request-code", { phone: phoneOf(contact), intent });
+export async function authRequestDeviceCode(contact: string): Promise<{ challengeId: string }> {
+  const data = await callApi<{ challenge_id?: string }>("/customers/device-challenges", {
+    method: "POST",
+    body: { phone: phoneOf(contact) },
+  });
+  if (typeof data?.challenge_id !== "string" || !data.challenge_id) {
+    throw new AuthApiError(ERROR_MESSAGES.device_challenge_unavailable, "unavailable", 503);
+  }
+  return { challengeId: data.challenge_id };
+}
 
-export const authLogin = (contact: string, pin: string) =>
-  call<{ ok: true }>("login", { phone: phoneOf(contact), pin });
+export async function authRequestPinResetCode(contact: string): Promise<{ challengeId: string }> {
+  const data = await callApi<{ challenge_id?: string }>("/customers/pin-reset-challenges", {
+    method: "POST",
+    body: { phone: phoneOf(contact) },
+  });
+  if (typeof data?.challenge_id !== "string" || !data.challenge_id) {
+    throw new AuthApiError(ERROR_MESSAGES.pin_reset_challenge_unavailable, "unavailable", 503);
+  }
+  return { challengeId: data.challenge_id };
+}
 
-export const authNewDevice = (contact: string, challengeId: string, code: string, pin: string) =>
-  call<{ ok: true }>("new-device", { phone: phoneOf(contact), challengeId, code, pin });
+export async function authVerifyDevice(
+  contact: string,
+  challengeId: string,
+  code: string,
+): Promise<void> {
+  await callApi<void>("/customers/devices", {
+    method: "POST",
+    body: { challenge_id: challengeId, code },
+  });
+  markKnownDevicePhone(contact);
+}
 
-export const authSignup = (p: {
+export async function authLogin(contact: string, pin: string): Promise<void> {
+  try {
+    await callApi<void>("/customers/sessions", {
+      method: "POST",
+      body: { phone: phoneOf(contact), pin },
+    });
+    markKnownDevicePhone(contact);
+  } catch (err) {
+    if (err instanceof AuthApiError && err.code === "device_not_recognized") {
+      clearKnownDevicePhone();
+    }
+    throw err;
+  }
+}
+
+export async function authSignup(p: {
   contact: string;
   challengeId: string;
   code: string;
   pin: string;
   name: string;
   cpf: string;
-}) =>
-  call<{ ok: true; session: boolean }>("signup", {
-    phone: phoneOf(p.contact),
-    challengeId: p.challengeId,
-    code: p.code,
-    pin: p.pin,
-    name: p.name,
-    cpf: p.cpf,
+}): Promise<{ customerId: string; session: boolean }> {
+  const data = await callApi<{ customer_id?: string }>("/customers", {
+    method: "POST",
+    body: {
+      challenge_id: p.challengeId,
+      code: p.code,
+      name: p.name.trim(),
+      cpf: p.cpf.replace(/\D/g, ""),
+      pin: p.pin,
+    },
   });
+  markKnownDevicePhone(p.contact);
 
-export const authMe = () => call<{ customerId: string }>("me");
+  // Signup sets customer_device; open customer_session immediately.
+  let session = false;
+  try {
+    await authLogin(p.contact, p.pin);
+    session = true;
+  } catch {
+    session = false;
+  }
 
-export const authLogout = () => call<{ ok: true }>("logout", {});
+  return {
+    customerId: typeof data?.customer_id === "string" ? data.customer_id : "",
+    session,
+  };
+}
+
+export async function authResetPin(p: {
+  contact: string;
+  challengeId: string;
+  code: string;
+  pin: string;
+}): Promise<{ session: boolean }> {
+  await callApi<void>("/customers/pin-resets", {
+    method: "POST",
+    body: {
+      phone: phoneOf(p.contact),
+      challenge_id: p.challengeId,
+      code: p.code,
+      pin: p.pin,
+    },
+  });
+  markKnownDevicePhone(p.contact);
+
+  // PIN reset sets a new customer_device; open customer_session immediately.
+  let session = false;
+  try {
+    await authLogin(p.contact, p.pin);
+    session = true;
+  } catch {
+    session = false;
+  }
+
+  return { session };
+}
+
+export async function authMe(): Promise<{ customerId: string }> {
+  const data = await callApi<{ customer_id?: string }>("/customers/sessions/current", {
+    method: "GET",
+  });
+  if (typeof data?.customer_id !== "string" || !data.customer_id) {
+    throw new AuthApiError(ERROR_MESSAGES.invalid_session, "invalid_session", 401);
+  }
+  return { customerId: data.customer_id };
+}
+
+export async function authLogout(): Promise<void> {
+  await callApi<void>("/customers/devices/current", {
+    method: "DELETE",
+  });
+  clearKnownDevicePhone();
+}

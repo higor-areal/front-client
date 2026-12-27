@@ -55,6 +55,7 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
   const [submitting, setSubmitting] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [cpfTaken, setCpfTaken] = useState(false);
   const [authResult, setAuthResult] = useState<AuthSuccessResult | null>(null);
   const [errorKey, setErrorKey] = useState(0);
 
@@ -108,6 +109,7 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
     }
 
     setSubmitting(true);
+    setCpfTaken(false);
     if (isAuthLive) {
       const draft = readAuthDraft();
       try {
@@ -121,7 +123,13 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
         });
         if (!result.session) {
           // Account created; the session could not open. Log in with the new PIN.
-          writeAuthDraft({ mode: undefined, challengeId: undefined, code: undefined, cpf: undefined });
+          writeAuthDraft({
+            mode: undefined,
+            challengeId: undefined,
+            code: undefined,
+            cpf: undefined,
+            codeError: undefined,
+          });
           router.push(buildFlowHref("/entrar/pin", query));
           return;
         }
@@ -132,9 +140,47 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
         );
         return;
       } catch (err) {
-        if (err instanceof AuthApiError && err.code === "signup_rejected") {
-          writeAuthDraft({ code: undefined, codeError: err.message });
+        const code = err instanceof AuthApiError ? err.code : "";
+        if (code === "wrong_signup_code" || code === "invalid_code") {
+          writeAuthDraft({ code: undefined, codeError: (err as Error).message });
           router.push(buildFlowHref("/cadastro/verificar", query));
+          return;
+        }
+        if (code === "signup_challenge_closed" || code === "invalid_challenge_id") {
+          writeAuthDraft({
+            code: undefined,
+            codeError: (err as Error).message,
+            codeSentAt: 0,
+          });
+          router.push(buildFlowHref("/cadastro/verificar", query));
+          return;
+        }
+        if (code === "invalid_name") {
+          writeAuthDraft({ nameError: (err as Error).message });
+          router.push(buildFlowHref("/cadastro/nome", query));
+          return;
+        }
+        if (code === "invalid_cpf") {
+          writeAuthDraft({ cpfError: (err as Error).message });
+          router.push(buildFlowHref("/cadastro/nome", query));
+          return;
+        }
+        if (code === "invalid_pin") {
+          setPinError((err as Error).message);
+          setPinSlots(createEmptySlots(4));
+          setErrorKey((k) => k + 1);
+          setSubmitting(false);
+          return;
+        }
+        if (code === "cpf_taken") {
+          // Backend closes the signup challenge when CPF is already registered.
+          writeAuthDraft({ code: undefined, codeSentAt: 0 });
+          setCpfTaken(true);
+          setFormError(
+            "Este CPF já tem uma conta no Ingresso Livre. Entre na sua conta ou volte para tentar com outro CPF.",
+          );
+          setErrorKey((k) => k + 1);
+          setSubmitting(false);
           return;
         }
         setFormError(err instanceof Error ? err.message : "Não foi possível criar sua conta agora.");
@@ -215,6 +261,7 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
               </label>
 
               <CodeInput
+                key={errorKey}
                 idPrefix="signup-pin"
                 length={4}
                 slots={pinSlots}
@@ -224,7 +271,7 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
                   if (formError) setFormError(null);
                 }}
                 masked={!showPin}
-                disabled={submitting}
+                disabled={submitting || cpfTaken}
                 hasError={Boolean(pinError)}
                 describedBy={pinError ? "signup-pin-error" : undefined}
                 autoFocusFirst
@@ -239,16 +286,42 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
               )}
             </div>
 
-            <button
-              type="submit"
-              className={styles.primaryBtn}
-              disabled={submitting}
-            >
-              {submitting && <SpinnerIcon className={styles.spinner} />}
-              <span>
-                {eventContext ? "Finalizar e pagar" : "Finalizar cadastro"}
-              </span>
-            </button>
+            {cpfTaken ? (
+              <>
+                <Link
+                  href={buildFlowHref("/entrar", query)}
+                  className={styles.primaryBtn}
+                  onClick={() => clearAuthDraft()}
+                >
+                  Entrar na minha conta
+                </Link>
+                <Link
+                  href={buildFlowHref("/cadastro/verificar", query)}
+                  className={styles.secondaryBtn}
+                  onClick={() =>
+                    writeAuthDraft({
+                      code: undefined,
+                      codeSentAt: 0,
+                      codeError:
+                        "O código anterior foi encerrado. Peça um novo código para tentar com outro CPF.",
+                    })
+                  }
+                >
+                  Tentar com outro CPF
+                </Link>
+              </>
+            ) : (
+              <button
+                type="submit"
+                className={styles.primaryBtn}
+                disabled={submitting}
+              >
+                {submitting && <SpinnerIcon className={styles.spinner} />}
+                <span>
+                  {eventContext ? "Finalizar e pagar" : "Finalizar cadastro"}
+                </span>
+              </button>
+            )}
 
             <p className={styles.legalNote}>
               Ao criar a conta, você concorda com os{" "}

@@ -20,8 +20,7 @@ import {
 import {
   AuthApiError,
   authLogin,
-  authNewDevice,
-  authRequestCode,
+  authRequestDeviceCode,
   isAuthLive,
 } from "@/lib/customer-auth";
 import {
@@ -57,6 +56,7 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
   const [submitting, setSubmitting] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [pinBlocked, setPinBlocked] = useState(false);
   const [authResult, setAuthResult] = useState<AuthSuccessResult | null>(null);
   const [errorKey, setErrorKey] = useState(0);
 
@@ -95,15 +95,10 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
     }
 
     setSubmitting(true);
+    setPinBlocked(false);
     if (isAuthLive) {
-      const draft = readAuthDraft();
-      const newDevice = draft.mode === "device" && draft.challengeId && draft.code;
       try {
-        if (newDevice) {
-          await authNewDevice(contact, draft.challengeId!, draft.code!, pinValue);
-        } else {
-          await authLogin(contact, pinValue);
-        }
+        await authLogin(contact, pinValue);
         clearAuthDraft();
         window.location.assign(
           safeRedirect ||
@@ -112,31 +107,36 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
         return;
       } catch (err) {
         const code = err instanceof AuthApiError ? err.code : "";
-        if (code === "new_device_failed") {
-          // A correct code is spent even when the PIN fails: ask for a new one.
-          writeAuthDraft({ code: undefined, codeError: (err as Error).message });
-          router.push(buildFlowHref("/entrar/codigo", query));
-          return;
-        }
-        if (code === "device_unknown") {
+        if (code === "device_not_recognized") {
           try {
-            const { challengeId } = await authRequestCode(contact, "login");
+            const { challengeId } = await authRequestDeviceCode(contact);
             writeAuthDraft({
               mode: "device",
               challengeId,
               code: undefined,
+              codeError: undefined,
               codeSentAt: Date.now(),
             });
             router.push(buildFlowHref("/entrar/codigo", query));
             return;
           } catch (sendErr) {
-            setFormError(sendErr instanceof Error ? sendErr.message : "Não foi possível enviar o código.");
+            setFormError(
+              sendErr instanceof Error
+                ? sendErr.message
+                : "Não foi possível enviar o código.",
+            );
           }
-        } else if (code === "login_failed") {
+        } else if (code === "pin_blocked") {
+          setPinBlocked(true);
+          setFormError((err as Error).message);
+          setPinSlots(createEmptySlots(4));
+        } else if (code === "wrong_pin" || code === "invalid_pin") {
           setPinError((err as Error).message);
           setPinSlots(createEmptySlots(4));
         } else {
-          setFormError(err instanceof Error ? err.message : "Não foi possível entrar agora.");
+          setFormError(
+            err instanceof Error ? err.message : "Não foi possível entrar agora.",
+          );
         }
         setErrorKey((k) => k + 1);
         setSubmitting(false);
@@ -239,7 +239,7 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
                   void submitPin(code);
                 }}
                 masked={!showPin}
-                disabled={submitting}
+                disabled={submitting || pinBlocked}
                 hasError={Boolean(pinError)}
                 describedBy={pinError ? "login-pin-error" : undefined}
                 autoFocusFirst
@@ -254,16 +254,22 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
               )}
             </div>
 
-            <button
-              type="submit"
-              className={styles.primaryBtn}
-              disabled={submitting}
-            >
-              {submitting && <SpinnerIcon className={styles.spinner} />}
-              <span>
-                {eventContext ? "Continuar para o pagamento" : "Entrar"}
-              </span>
-            </button>
+            {pinBlocked ? (
+              <Link href={recoverHref} className={styles.primaryBtn}>
+                Criar novo PIN
+              </Link>
+            ) : (
+              <button
+                type="submit"
+                className={styles.primaryBtn}
+                disabled={submitting}
+              >
+                {submitting && <SpinnerIcon className={styles.spinner} />}
+                <span>
+                  {eventContext ? "Continuar para o pagamento" : "Entrar"}
+                </span>
+              </button>
+            )}
           </form>
 
           <div className={styles.utilityRow}>
@@ -282,16 +288,12 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
               )}
               <span>{showPin ? "Ocultar PIN" : "Mostrar PIN"}</span>
             </button>
-            {!isAuthLive && (
-              <>
-                <span className={styles.utilityDot} aria-hidden="true">
-                  ·
-                </span>
-                <Link href={recoverHref} className={styles.utilityBtn}>
-                  Esqueci meu PIN
-                </Link>
-              </>
-            )}
+            <span className={styles.utilityDot} aria-hidden="true">
+              ·
+            </span>
+            <Link href={recoverHref} className={styles.utilityBtn}>
+              Esqueci meu PIN
+            </Link>
           </div>
         </>
       )}

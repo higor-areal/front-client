@@ -17,7 +17,13 @@ import {
   type FlowQueryParams,
 } from "@/lib/auth-flow";
 import { formatBrPhone, isValidBrWhatsApp } from "@/lib/phone";
-import { authMe, authRequestCode, authStart, isAuthLive } from "@/lib/customer-auth";
+import {
+  authMe,
+  authRequestDeviceCode,
+  authRequestSignupCode,
+  isAuthLive,
+  isKnownDevicePhone,
+} from "@/lib/customer-auth";
 import { AlertCircleIcon, GoogleLogoIcon, SpinnerIcon } from "../Icons";
 import { AuthShell, AuthSuccessPanel } from "../AuthShell";
 import styles from "../AuthShell.module.css";
@@ -136,25 +142,22 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
 
     setSubmitting(true);
     if (isAuthLive) {
-      try {
-        const { next } = await authStart(whatsapp);
-        writeAuthDraft({
-          channel: "whatsapp",
-          contact: whatsapp.trim(),
-          verified: false,
-          mode: undefined,
-          challengeId: undefined,
-          code: undefined,
-          codeError: undefined,
-        });
-        if (next === "pin") {
-          router.push(buildFlowHref("/entrar/pin", query));
-          return;
-        }
-        setChoosing(true);
-      } catch (err) {
-        showError(err instanceof Error ? err.message : "Não foi possível continuar agora.");
+      writeAuthDraft({
+        channel: "whatsapp",
+        contact: whatsapp.trim(),
+        verified: false,
+        mode: undefined,
+        challengeId: undefined,
+        code: undefined,
+        codeError: undefined,
+        nameError: undefined,
+        cpfError: undefined,
+      });
+      if (isKnownDevicePhone(whatsapp)) {
+        router.push(buildFlowHref("/entrar/pin", query));
+        return;
       }
+      setChoosing(true);
       setSubmitting(false);
       return;
     }
@@ -188,7 +191,10 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
     setFormError(null);
     setChoiceBusy(intent);
     try {
-      const { challengeId } = await authRequestCode(whatsapp, intent);
+      const { challengeId } =
+        intent === "login"
+          ? await authRequestDeviceCode(whatsapp)
+          : await authRequestSignupCode(whatsapp);
       writeAuthDraft({
         channel: "whatsapp",
         contact: whatsapp.trim(),
@@ -197,6 +203,8 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
         challengeId,
         code: undefined,
         codeError: undefined,
+        nameError: undefined,
+        cpfError: undefined,
         codeSentAt: Date.now(),
       });
       router.push(

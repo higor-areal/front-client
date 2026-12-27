@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { ChevronRightIcon, HelpCircleIcon, InstagramIcon } from "@/components/Icons";
 import { SiteShell } from "@/components/site/SiteShell";
 import styles from "@/components/site/Info.module.css";
-import { isAuthLive } from "@/lib/customer-auth";
 
 export const metadata: Metadata = {
   title: "Ajuda — Ingresso Livre",
@@ -69,17 +68,10 @@ export default function AjudaPage() {
           </p>
         </Faq>
         <Faq q="Esqueci meu PIN">
-          {isAuthLive ? (
-            <p>
-              A troca de PIN pelo site ainda não está disponível. Fale com o atendimento
-              para recuperar seu acesso.
-            </p>
-          ) : (
-            <p>
-              Na tela do PIN, toque em “Esqueci meu PIN”. Você recebe um código no WhatsApp e
-              cria um PIN novo.
-            </p>
-          )}
+          <p>
+            Na tela do PIN, toque em “Esqueci meu PIN”. Você recebe um código no WhatsApp e
+            cria um PIN novo.
+          </p>
         </Faq>
         <Faq q="Troquei de celular. Perco meus ingressos?">
           <p>

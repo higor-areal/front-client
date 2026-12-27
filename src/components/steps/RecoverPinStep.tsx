@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   resetPin,
   sendVerificationCode,
@@ -15,8 +16,15 @@ import {
   clearAuthDraft,
   readAuthDraft,
   sanitizeRelativeRedirect,
+  writeAuthDraft,
   type FlowQueryParams,
 } from "@/lib/auth-flow";
+import {
+  AuthApiError,
+  authRequestPinResetCode,
+  authResetPin,
+  isAuthLive,
+} from "@/lib/customer-auth";
 import { formatBrPhone, isValidBrWhatsApp } from "@/lib/phone";
 import {
   AlertCircleIcon,
@@ -41,8 +49,10 @@ interface RecoverPinStepProps {
 type RecoveryStage = "contact" | "verify" | "new-pin";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_SECONDS = isAuthLive ? 60 : 30;
 
 export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
+  const router = useRouter();
   const safeRedirect = sanitizeRelativeRedirect(query.redirect);
 
   const [stage, setStage] = useState<RecoveryStage>("contact");
@@ -50,6 +60,8 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
 
+  const [challengeId, setChallengeId] = useState<string | undefined>(undefined);
+  const [verifiedCode, setVerifiedCode] = useState<string | undefined>(undefined);
   const [codeSlots, setCodeSlots] = useState<string[]>(() =>
     createEmptySlots(6),
   );
@@ -62,6 +74,7 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [errorKey, setErrorKey] = useState(0);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [authResult, setAuthResult] = useState<AuthSuccessResult | null>(null);
@@ -69,6 +82,12 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
   useEffect(() => {
     const draft = readAuthDraft();
     if (!draft.contact) return;
+
+    if (isAuthLive) {
+      setChannel("whatsapp");
+      setWhatsapp(formatBrPhone(draft.contact));
+      return;
+    }
 
     setChannel(draft.channel);
     if (draft.channel === "whatsapp") {
@@ -78,7 +97,7 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
     }
 
     setStage("verify");
-    setCooldown(30);
+    setCooldown(RESEND_SECONDS);
     void sendVerificationCode({
       channel: draft.channel,
       identifier: draft.contact,
@@ -129,6 +148,26 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
     }
 
     setSubmitting(true);
+    if (isAuthLive) {
+      try {
+        const res = await authRequestPinResetCode(whatsapp);
+        setChallengeId(res.challengeId);
+        setVerifiedCode(undefined);
+        setCodeSlots(createEmptySlots(6));
+        setStage("verify");
+        setCooldown(RESEND_SECONDS);
+      } catch (err) {
+        setFormError(
+          err instanceof Error
+            ? err.message
+            : "Não foi possível enviar o código agora. Tente novamente.",
+        );
+        setErrorKey((k) => k + 1);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     try {
       await sendVerificationCode({
         channel,
@@ -136,7 +175,7 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
         purpose: "recovery",
       });
       setStage("verify");
-      setCooldown(30);
+      setCooldown(RESEND_SECONDS);
     } catch (err) {
       setFormError(
         err instanceof Error
@@ -155,6 +194,14 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
 
     if (codeValue.length < 6) {
       setFieldError("Digite os 6 dígitos enviados.");
+      return;
+    }
+
+    if (isAuthLive) {
+      // The API checks the reset code together with the new PIN in the last step.
+      setVerifiedCode(codeValue);
+      setPinSlots(createEmptySlots(4));
+      setStage("new-pin");
       return;
     }
 
@@ -199,6 +246,68 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
     }
 
     setSubmitting(true);
+    if (isAuthLive) {
+      try {
+        const result = await authResetPin({
+          contact: whatsapp,
+          challengeId: challengeId ?? "",
+          code: verifiedCode ?? "",
+          pin: joinSlots(pinSlots),
+        });
+        if (!result.session) {
+          writeAuthDraft({
+            channel: "whatsapp",
+            contact: whatsapp.trim(),
+            verified: true,
+            mode: undefined,
+            challengeId: undefined,
+            code: undefined,
+            codeError: undefined,
+          });
+          router.push(buildFlowHref("/entrar/pin", query));
+          return;
+        }
+        clearAuthDraft();
+        window.location.assign(
+          safeRedirect ||
+            (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),
+        );
+        return;
+      } catch (err) {
+        const code = err instanceof AuthApiError ? err.code : "";
+        if (code === "wrong_pin_reset_code" || code === "invalid_code") {
+          setVerifiedCode(undefined);
+          setCodeSlots(createEmptySlots(6));
+          setFormError((err as Error).message);
+          setErrorKey((k) => k + 1);
+          setStage("verify");
+        } else if (code === "pin_reset_challenge_closed" || code === "invalid_challenge_id") {
+          setVerifiedCode(undefined);
+          setCodeSlots(createEmptySlots(6));
+          setCooldown(0);
+          setFormError((err as Error).message);
+          setErrorKey((k) => k + 1);
+          setStage("verify");
+        } else if (code === "invalid_phone") {
+          setFormError((err as Error).message);
+          setErrorKey((k) => k + 1);
+          setStage("contact");
+        } else if (code === "invalid_pin") {
+          setFieldError((err as Error).message);
+          setPinSlots(createEmptySlots(4));
+          setErrorKey((k) => k + 1);
+        } else {
+          setFormError(
+            err instanceof Error
+              ? err.message
+              : "Não foi possível atualizar seu PIN agora. Tente novamente.",
+          );
+          setErrorKey((k) => k + 1);
+        }
+        setSubmitting(false);
+        return;
+      }
+    }
     try {
       const result = await resetPin({
         channel,
@@ -237,13 +346,35 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
     if (cooldown > 0 || resending || submitting) return;
     setResending(true);
     setFormError(null);
+    if (isAuthLive) {
+      try {
+        const res = await authRequestPinResetCode(whatsapp);
+        setChallengeId(res.challengeId);
+        setVerifiedCode(undefined);
+        setCodeSlots(createEmptySlots(6));
+        setCooldown(RESEND_SECONDS);
+      } catch (err) {
+        setFormError(
+          err instanceof Error
+            ? err.message
+            : "Falha ao reenviar. Tente novamente em instantes.",
+        );
+        if (err instanceof AuthApiError && err.retryAfter) {
+          setCooldown(err.retryAfter);
+        }
+        setErrorKey((k) => k + 1);
+      } finally {
+        setResending(false);
+      }
+      return;
+    }
     try {
       await sendVerificationCode({
         channel,
         identifier: activeContact,
         purpose: "recovery",
       });
-      setCooldown(30);
+      setCooldown(RESEND_SECONDS);
     } catch (err) {
       setFormError(
         err instanceof Error
@@ -362,23 +493,25 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
             </button>
           </form>
 
-          <div className={styles.utilityRow}>
-            <button
-              type="button"
-              className={styles.utilityBtn}
-              disabled={submitting}
-              onClick={() => {
-                setChannel((prev) =>
-                  prev === "whatsapp" ? "email" : "whatsapp",
-                );
-                setFieldError(null);
-              }}
-            >
-              {channel === "whatsapp"
-                ? "Prefere usar e-mail?"
-                : "Voltar para WhatsApp"}
-            </button>
-          </div>
+          {!isAuthLive && (
+            <div className={styles.utilityRow}>
+              <button
+                type="button"
+                className={styles.utilityBtn}
+                disabled={submitting}
+                onClick={() => {
+                  setChannel((prev) =>
+                    prev === "whatsapp" ? "email" : "whatsapp",
+                  );
+                  setFieldError(null);
+                }}
+              >
+                {channel === "whatsapp"
+                  ? "Prefere usar e-mail?"
+                  : "Voltar para WhatsApp"}
+              </button>
+            </div>
+          )}
         </>
       ) : stage === "verify" ? (
         <>
@@ -389,7 +522,18 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
             <span className={styles.contactSep} aria-hidden="true">
               ·
             </span>
-            <Link href={entryHref} className={styles.inlineLink}>
+            <Link
+              href={entryHref}
+              className={styles.inlineLink}
+              onClick={(e) => {
+                if (isAuthLive) {
+                  e.preventDefault();
+                  setFieldError(null);
+                  setFormError(null);
+                  setStage("contact");
+                }
+              }}
+            >
               Trocar
             </Link>
           </p>
@@ -408,6 +552,7 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
               </label>
 
               <CodeInput
+                key={errorKey}
                 idPrefix="recover-code"
                 length={6}
                 slots={codeSlots}
@@ -481,6 +626,7 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
               </label>
 
               <CodeInput
+                key={errorKey}
                 idPrefix="recover-new-pin"
                 length={4}
                 slots={pinSlots}

@@ -13,6 +13,9 @@ export interface AuthFlowDraft {
   cpf?: string;
   /** Error to show on the code screen after a later step rejected the code. */
   codeError?: string;
+  /** Error to show on the name/CPF screen after signup rejected a field. */
+  nameError?: string;
+  cpfError?: string;
   codeSentAt?: number;
 }
 
@@ -66,6 +69,8 @@ export function readAuthDraft(): AuthFlowDraft {
       code: typeof parsed.code === "string" ? parsed.code : undefined,
       cpf: typeof parsed.cpf === "string" ? parsed.cpf : undefined,
       codeError: typeof parsed.codeError === "string" ? parsed.codeError : undefined,
+      nameError: typeof parsed.nameError === "string" ? parsed.nameError : undefined,
+      cpfError: typeof parsed.cpfError === "string" ? parsed.cpfError : undefined,
       codeSentAt: typeof parsed.codeSentAt === "number" ? parsed.codeSentAt : undefined,
     };
   } catch {
