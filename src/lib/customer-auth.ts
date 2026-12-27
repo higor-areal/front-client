@@ -13,7 +13,74 @@ const API_BASE_URL = apiBaseFor("auth");
 
 export const isAuthLive = Boolean(API_BASE_URL);
 
+export type SessionStatus = "unknown" | "authenticated" | "unauthenticated";
+
 const KNOWN_DEVICE_KEY = "il_device_hint_v1";
+const SESSION_CACHE_TTL_MS = 60_000;
+
+let cachedSessionStatus: SessionStatus = "unknown";
+let cachedSessionAt = 0;
+let sessionProbeInFlight: Promise<boolean> | null = null;
+const sessionListeners = new Set<(status: SessionStatus) => void>();
+
+function updateSessionCache(status: SessionStatus): void {
+  cachedSessionStatus = status;
+  cachedSessionAt = status === "unknown" ? 0 : Date.now();
+  for (const listener of sessionListeners) {
+    listener(status);
+  }
+}
+
+export function getCachedSessionStatus(): SessionStatus {
+  if (!isAuthLive) return "unknown";
+  if (cachedSessionStatus !== "unknown" && Date.now() - cachedSessionAt < SESSION_CACHE_TTL_MS) {
+    return cachedSessionStatus;
+  }
+  return "unknown";
+}
+
+export function subscribeSessionStatus(
+  listener: (status: SessionStatus) => void,
+): () => void {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
+
+/**
+ * Checks whether the customer has an active session in the background.
+ * Deduplicates concurrent probes and caches the result briefly so buttons
+ * can route immediately without bouncing through the wrong page.
+ */
+export async function preloadSession(force = false): Promise<boolean> {
+  if (!isAuthLive) return false;
+  if (!force) {
+    const cached = getCachedSessionStatus();
+    if (cached === "authenticated") return true;
+    if (cached === "unauthenticated") return false;
+  }
+  if (sessionProbeInFlight) return sessionProbeInFlight;
+
+  const probe = authMe()
+    .then(() => true)
+    .catch((err: unknown) => {
+      if (err instanceof AuthApiError && err.status === 401) {
+        return false;
+      }
+      // Transient network/503 failure: keep status unknown so next click can retry.
+      updateSessionCache("unknown");
+      return false;
+    })
+    .finally(() => {
+      if (sessionProbeInFlight === probe) {
+        sessionProbeInFlight = null;
+      }
+    });
+
+  sessionProbeInFlight = probe;
+  return probe;
+}
 
 export class AuthApiError extends Error {
   constructor(
@@ -258,6 +325,7 @@ export async function authLogin(contact: string, pin: string): Promise<void> {
       body: { phone: phoneOf(contact), pin },
     });
     markKnownDevicePhone(contact);
+    updateSessionCache("authenticated");
   } catch (err) {
     if (err instanceof AuthApiError && err.code === "device_not_recognized") {
       clearKnownDevicePhone();
@@ -331,13 +399,22 @@ export async function authResetPin(p: {
 }
 
 export async function authMe(): Promise<{ customerId: string }> {
-  const data = await callApi<{ customer_id?: string }>("/customers/sessions/current", {
-    method: "GET",
-  });
-  if (typeof data?.customer_id !== "string" || !data.customer_id) {
-    throw new AuthApiError(ERROR_MESSAGES.invalid_session, "invalid_session", 401);
+  try {
+    const data = await callApi<{ customer_id?: string }>("/customers/sessions/current", {
+      method: "GET",
+    });
+    if (typeof data?.customer_id !== "string" || !data.customer_id) {
+      updateSessionCache("unauthenticated");
+      throw new AuthApiError(ERROR_MESSAGES.invalid_session, "invalid_session", 401);
+    }
+    updateSessionCache("authenticated");
+    return { customerId: data.customer_id };
+  } catch (err) {
+    if (err instanceof AuthApiError && err.status === 401) {
+      updateSessionCache("unauthenticated");
+    }
+    throw err;
   }
-  return { customerId: data.customer_id };
 }
 
 export async function authLogout(): Promise<void> {
@@ -345,4 +422,5 @@ export async function authLogout(): Promise<void> {
     method: "DELETE",
   });
   clearKnownDevicePhone();
+  updateSessionCache("unauthenticated");
 }

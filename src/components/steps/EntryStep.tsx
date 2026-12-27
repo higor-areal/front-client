@@ -23,6 +23,7 @@ import {
   authMe,
   authRequestDeviceCode,
   authRequestSignupCode,
+  getCachedSessionStatus,
   isAuthLive,
   isKnownDevicePhone,
 } from "@/lib/customer-auth";
@@ -72,6 +73,7 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
       justAuthed = true;
       clearAuthDone();
     } else {
+      if (getCachedSessionStatus() === "unauthenticated") return;
       try {
         const last = Number(window.sessionStorage.getItem(GUARD_KEY) ?? 0);
         if (Date.now() - last < 15_000) return;

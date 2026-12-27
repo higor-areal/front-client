@@ -1,6 +1,5 @@
 import { cache, type ReactNode } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowUpRightIcon,
@@ -8,9 +7,9 @@ import {
   MapPinIcon,
   StarIcon,
   StoreIcon,
-  UserIcon,
 } from "@/components/Icons";
 import { EventDescription } from "@/components/event/EventDescription";
+import { EventProfileButton } from "@/components/event/EventProfileButton";
 import { TicketLauncher } from "@/components/event/TicketLauncher";
 import {
   formatBRLShort,
@@ -239,14 +238,7 @@ export default async function EventPage({ params }: { params: Params }) {
 
   return (
     <div className={styles.page}>
-      <Link
-        href="/perfil"
-        prefetch
-        className={styles.profileBtn}
-        aria-label="Meus ingressos"
-      >
-        <UserIcon />
-      </Link>
+      <EventProfileButton className={styles.profileBtn} />
 
       <header className={styles.hero}>
         <div className={styles.cover}>

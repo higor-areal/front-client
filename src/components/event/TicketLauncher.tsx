@@ -21,6 +21,13 @@ import {
 } from "@/components/Icons";
 import { buildFlowHref } from "@/lib/auth-flow";
 import {
+  getCachedSessionStatus,
+  isAuthLive,
+  preloadSession,
+  subscribeSessionStatus,
+  type SessionStatus,
+} from "@/lib/customer-auth";
+import {
   formatBRL,
   formatDateShort,
   getDemoTicketCatalog,
@@ -148,12 +155,22 @@ export function TicketLauncher({
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [navigating, setNavigating] = useState(false);
+  const [sessionStatus, setSessionStatus] = useState<SessionStatus>(() =>
+    getCachedSessionStatus(),
+  );
   const [toast, setToast] = useState<Toast | null>(null);
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (actionsSlotId) setActionsSlot(document.getElementById(actionsSlotId));
   }, [actionsSlotId]);
+
+  useEffect(() => {
+    if (!isAuthLive) return;
+    const unsubscribe = subscribeSessionStatus(setSessionStatus);
+    void preloadSession();
+    return unsubscribe;
+  }, []);
 
   const showToast = useCallback(
     (message: string, tone: Toast["tone"] = "success") => {
@@ -215,8 +232,22 @@ export function TicketLauncher({
     setOpen(true);
     titleRef.current?.focus({ preventScroll: true });
     if (load.status === "idle" || load.status === "error") void fetchCatalog();
-    // Warm up the login step so "Continuar" switches screens instantly.
-    router.prefetch("/entrar");
+    // Warm up the exact next screen so "Continuar" switches instantly.
+    if (isAuthLive) {
+      const cached = getCachedSessionStatus();
+      if (cached === "authenticated") {
+        router.prefetch("/checkout");
+      } else {
+        router.prefetch("/entrar");
+        if (cached === "unknown") {
+          void preloadSession().then((loggedIn) => {
+            if (loggedIn) router.prefetch("/checkout");
+          });
+        }
+      }
+    } else {
+      router.prefetch("/entrar");
+    }
   }, [load.status, fetchCatalog, router]);
 
   const finishClose = useCallback(() => {
@@ -286,7 +317,7 @@ export function TicketLauncher({
     showToast(unavailableReason(batch), "error");
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (navigating) return;
     if (summary.qty === 0) {
       shake(continueRef.current);
@@ -306,6 +337,21 @@ export function TicketLauncher({
     const itemsParam = items.map((i) => `${i.batchId}:${i.qty}`).join(",");
     const checkoutPath = `/checkout?event=${encodeURIComponent(slug)}&itens=${encodeURIComponent(itemsParam)}`;
     setNavigating(true);
+
+    if (isAuthLive) {
+      const cached = getCachedSessionStatus();
+      const loggedIn =
+        cached === "authenticated"
+          ? true
+          : cached === "unauthenticated"
+            ? false
+            : await preloadSession();
+      if (loggedIn) {
+        router.push(checkoutPath);
+        return;
+      }
+    }
+
     router.push(
       buildFlowHref("/entrar", {
         event: slug,
@@ -624,13 +670,15 @@ export function TicketLauncher({
               ]
                 .filter(Boolean)
                 .join(" ")}
-              onClick={handleContinue}
+              onClick={() => void handleContinue()}
               aria-disabled={summary.qty === 0 || navigating}
             >
               {navigating ? (
                 <>
                   <SpinnerIcon className={styles.spin} />
-                  Indo para o login…
+                  {isAuthLive && sessionStatus === "authenticated"
+                    ? "Indo para o pagamento…"
+                    : "Continuando…"}
                 </>
               ) : (
                 "Continuar"
