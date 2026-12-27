@@ -11,6 +11,8 @@ import {
 } from "@/lib/auth-api";
 import {
   buildFlowHref,
+  clearAuthDone,
+  hasAuthDone,
   readAuthDraft,
   sanitizeRelativeRedirect,
   writeAuthDraft,
@@ -60,21 +62,31 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
   };
 
   /* Already logged in: skip the form and go straight to the destination.
-     A short guard avoids bouncing back and forth if the destination
-     sends the customer here again. */
+     If the customer just finished auth and hit Back onto /entrar, keep rolling
+     back past /entrar so they are not trapped on /perfil. */
   useEffect(() => {
     if (!isAuthLive) return;
     const GUARD_KEY = "il_auto_skip_at";
-    try {
-      const last = Number(window.sessionStorage.getItem(GUARD_KEY) ?? 0);
-      if (Date.now() - last < 15_000) return;
-    } catch {
-      // Storage unavailable: still try once.
+    let justAuthed = false;
+    if (hasAuthDone()) {
+      justAuthed = true;
+      clearAuthDone();
+    } else {
+      try {
+        const last = Number(window.sessionStorage.getItem(GUARD_KEY) ?? 0);
+        if (Date.now() - last < 15_000) return;
+      } catch {
+        // Storage unavailable: still try once.
+      }
     }
     let alive = true;
     authMe()
       .then(() => {
         if (!alive) return;
+        if (justAuthed && window.history.length > 1) {
+          window.history.back();
+          return;
+        }
         try {
           window.sessionStorage.setItem(GUARD_KEY, String(Date.now()));
         } catch {

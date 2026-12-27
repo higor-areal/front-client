@@ -103,7 +103,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
 
   if (state.status !== "ready") {
     return (
-      <SiteShell backHref="/perfil" backLabel="Meus ingressos" width="narrow">
+      <SiteShell backHref="/perfil" backLabel="Voltar" width="narrow">
         {state.status === "loading" && (
           <div className={styles.skeleton} aria-busy="true" aria-label="Carregando ingresso">
             <span className={styles.skelHero} />
@@ -143,7 +143,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   const voided = ticket.status === "cancelled" || ticket.status === "refunded";
 
   return (
-    <SiteShell backHref="/perfil" backLabel="Meus ingressos" width="narrow">
+    <SiteShell backHref="/perfil" backLabel="Voltar" width="narrow">
       <h1 className={styles.srOnly}>
         Ingresso {ticket.ticketName} — {event.name}
       </h1>

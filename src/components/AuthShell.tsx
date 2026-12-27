@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { AuthSuccessResult, EventContextSummary } from "@/lib/auth-api";
 import {
   buildFlowHref,
@@ -36,46 +37,49 @@ export function AuthShell({
   stepProgress,
   children,
 }: AuthShellProps) {
+  const router = useRouter();
   const safeRedirect = sanitizeRelativeRedirect(query.redirect);
+  const [hasHistory, setHasHistory] = useState(false);
 
-  const handleBackToEvent = () => {
+  useEffect(() => {
+    setHasHistory(window.history.length > 1);
+  }, []);
+
+  const handleBack = () => {
+    if (onBackClick) {
+      onBackClick();
+      return;
+    }
     if (window.history.length > 1) {
       window.history.back();
       return;
     }
+    if (backHref) {
+      router.push(backHref);
+      return;
+    }
+    if (eventContext?.ref) {
+      router.push(`/evento/${encodeURIComponent(eventContext.ref)}`);
+      return;
+    }
     if (safeRedirect) {
-      window.location.assign(safeRedirect);
+      router.push(safeRedirect);
     }
   };
 
-  const hasExplicitBack = Boolean(backHref || onBackClick);
-  const showEventBack = !hasExplicitBack && Boolean(eventContext);
+  const showBack = Boolean(onBackClick || backHref || eventContext || hasHistory);
 
   return (
     <div className={styles.page}>
       <header className={styles.topBar}>
-        {onBackClick ? (
+        {showBack ? (
           <button
             type="button"
             className={styles.topBack}
-            onClick={onBackClick}
+            onClick={handleBack}
           >
             <ArrowLeftIcon />
             <span>{backLabel}</span>
-          </button>
-        ) : backHref ? (
-          <Link href={backHref} className={styles.topBack}>
-            <ArrowLeftIcon />
-            <span>{backLabel}</span>
-          </Link>
-        ) : showEventBack ? (
-          <button
-            type="button"
-            className={styles.topBack}
-            onClick={handleBackToEvent}
-          >
-            <ArrowLeftIcon />
-            <span>Voltar para o evento</span>
           </button>
         ) : (
           <span />

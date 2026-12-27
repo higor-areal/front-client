@@ -14,6 +14,7 @@ import {
 import {
   buildFlowHref,
   clearAuthDraft,
+  markAuthDone,
   readAuthDraft,
   sanitizeRelativeRedirect,
   writeAuthDraft,
@@ -268,7 +269,8 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
           return;
         }
         clearAuthDraft();
-        window.location.assign(
+        markAuthDone();
+        window.location.replace(
           safeRedirect ||
             (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),
         );
@@ -395,7 +397,11 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
     <AuthShell
       eventContext={eventContext}
       query={query}
-      backHref={authResult || stage === "new-pin" ? undefined : entryHref}
+      backHref={
+        authResult || stage === "new-pin" || (isAuthLive && stage === "verify")
+          ? undefined
+          : entryHref
+      }
       onBackClick={
         !authResult && stage === "new-pin"
           ? () => {
@@ -403,7 +409,13 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
               setFormError(null);
               setStage("verify");
             }
-          : undefined
+          : !authResult && isAuthLive && stage === "verify"
+            ? () => {
+                setFieldError(null);
+                setFormError(null);
+                setStage("contact");
+              }
+            : undefined
       }
       stepProgress={stepProgress}
     >

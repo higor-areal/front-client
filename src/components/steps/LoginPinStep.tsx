@@ -12,6 +12,8 @@ import {
 import {
   buildFlowHref,
   clearAuthDraft,
+  hasAuthDone,
+  markAuthDone,
   readAuthDraft,
   sanitizeRelativeRedirect,
   writeAuthDraft,
@@ -76,6 +78,11 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
       return;
     }
 
+    if (isAuthLive && hasAuthDone() && window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+
     router.replace(buildFlowHref("/entrar", query));
   }, [eventContext?.isExample, query, router]);
 
@@ -100,7 +107,8 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
       try {
         await authLogin(contact, pinValue);
         clearAuthDraft();
-        window.location.assign(
+        markAuthDone();
+        window.location.replace(
           safeRedirect ||
             (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),
         );

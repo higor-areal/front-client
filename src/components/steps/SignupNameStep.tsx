@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { EventContextSummary } from "@/lib/auth-api";
 import {
   buildFlowHref,
+  hasAuthDone,
   readAuthDraft,
   writeAuthDraft,
   type FlowQueryParams,
@@ -32,6 +33,10 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
   useEffect(() => {
     const draft = readAuthDraft();
     if (isAuthLive && !(draft.contact && draft.challengeId && draft.code)) {
+      if (hasAuthDone() && window.history.length > 1) {
+        window.history.back();
+        return;
+      }
       router.replace(buildFlowHref(draft.contact ? "/cadastro/verificar" : "/entrar", query));
       return;
     }

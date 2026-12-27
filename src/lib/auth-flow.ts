@@ -27,6 +27,34 @@ export interface FlowQueryParams {
 }
 
 const STORAGE_KEY = "il_auth_flow_v1";
+const AUTH_DONE_KEY = "il_auth_done";
+
+export function markAuthDone(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(AUTH_DONE_KEY, "1");
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function hasAuthDone(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(AUTH_DONE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearAuthDone(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(AUTH_DONE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const DEFAULT_DRAFT: AuthFlowDraft = {
   channel: "whatsapp",

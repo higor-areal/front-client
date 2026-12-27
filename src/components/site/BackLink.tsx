@@ -1,40 +1,43 @@
 "use client";
 
-import Link from "next/link";
-import type { MouseEvent } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowLeftIcon } from "@/components/Icons";
 import styles from "./SiteShell.module.css";
 
 /**
- * "Voltar": returns to the previous page of this site when there is one,
- * otherwise goes to `fallbackHref` (e.g. a page opened from a shared link).
+ * Standard mobile-style back button: always rolls back via browser history
+ * when there is a previous entry, only using `fallbackHref` if the page was
+ * opened directly with no history stack.
  */
 export function BackLink({
   fallbackHref,
   label = "Voltar",
+  className,
 }: {
-  fallbackHref: string;
+  fallbackHref?: string;
   label?: string;
+  className?: string;
 }) {
-  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    let sameSite = false;
-    try {
-      sameSite =
-        document.referrer !== "" &&
-        new URL(document.referrer).origin === window.location.origin;
-    } catch {
-      sameSite = false;
-    }
-    if (sameSite && window.history.length > 1) {
-      e.preventDefault();
+  const router = useRouter();
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
       window.history.back();
+      return;
+    }
+    if (fallbackHref) {
+      router.push(fallbackHref);
     }
   };
 
   return (
-    <Link href={fallbackHref} className={styles.back} onClick={onClick}>
+    <button
+      type="button"
+      className={className ?? styles.back}
+      onClick={handleBack}
+    >
       <ArrowLeftIcon width={18} height={18} />
-      {label}
-    </Link>
+      <span>{label}</span>
+    </button>
   );
 }

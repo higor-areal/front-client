@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth-api";
 import {
   buildFlowHref,
+  hasAuthDone,
   readAuthDraft,
   writeAuthDraft,
   type FlowQueryParams,
@@ -66,6 +67,10 @@ export function SignupVerifyStep({
     const draft = readAuthDraft();
     if (isAuthLive) {
       if (!draft.contact || !draft.challengeId) {
+        if (hasAuthDone() && window.history.length > 1) {
+          window.history.back();
+          return;
+        }
         router.replace(buildFlowHref("/entrar", query));
         return;
       }

@@ -8,7 +8,7 @@
  * in the API yet, so they fail with code "unavailable".
  */
 
-import { clearAuthDraft } from "@/lib/auth-flow";
+import { clearAuthDone, clearAuthDraft } from "@/lib/auth-flow";
 import { authLogout, authMe, AuthApiError, isAuthLive } from "@/lib/customer-auth";
 import { getDemoEventDetails, type WristbandColor } from "@/lib/event-api";
 
@@ -112,6 +112,7 @@ export async function logout(): Promise<void> {
   }
   await authLogout();
   clearAuthDraft();
+  clearAuthDone();
 }
 
 /* ---------- Example data ---------- */

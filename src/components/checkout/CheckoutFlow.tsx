@@ -10,11 +10,11 @@ import {
   type ReactNode,
 } from "react";
 import QRCode from "qrcode";
+import { BackLink } from "@/components/site/BackLink";
 import { Countdown } from "./Countdown";
 import { PurchaseSuccess } from "./PurchaseSuccess";
 import {
   AlertCircleIcon,
-  ArrowLeftIcon,
   CardIcon,
   CheckIcon,
   CalendarIcon,
@@ -793,14 +793,13 @@ function Checkout({
 
 function Shell({
   backHref,
-  backLabel,
   right,
   bar,
   split = false,
   children,
 }: {
   backHref: string;
-  backLabel: string;
+  backLabel?: string;
   right?: ReactNode;
   bar?: ReactNode;
   /** Two columns on desktop: content left, `.aside` right. */
@@ -810,10 +809,7 @@ function Shell({
   return (
     <div className={split ? `${styles.page} ${styles.split}` : styles.page}>
       <header className={styles.topBar}>
-        <Link href={backHref} className={styles.back}>
-          <ArrowLeftIcon width={18} height={18} />
-          {backLabel}
-        </Link>
+        <BackLink fallbackHref={backHref} label="Voltar" className={styles.back} />
         {right}
       </header>
       <main className={styles.column}>{children}</main>

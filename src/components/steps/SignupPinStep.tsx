@@ -12,6 +12,7 @@ import {
 import {
   buildFlowHref,
   clearAuthDraft,
+  markAuthDone,
   readAuthDraft,
   sanitizeRelativeRedirect,
   writeAuthDraft,
@@ -134,7 +135,8 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
           return;
         }
         clearAuthDraft();
-        window.location.assign(
+        markAuthDone();
+        window.location.replace(
           safeRedirect ||
             (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),
         );
