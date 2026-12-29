@@ -10,6 +10,7 @@ import {
   sanitizeRelativeRedirect,
   type FlowQueryParams,
 } from "@/lib/auth-flow";
+import { navigateBack } from "@/lib/navigation";
 import { ArrowLeftIcon, CheckCircleIcon } from "./Icons";
 import styles from "./AuthShell.module.css";
 
@@ -45,26 +46,18 @@ export function AuthShell({
     setHasHistory(window.history.length > 1);
   }, []);
 
+  const fallbackHref =
+    backHref ??
+    (eventContext?.ref
+      ? `/evento/${encodeURIComponent(eventContext.ref)}`
+      : safeRedirect);
+
   const handleBack = () => {
     if (onBackClick) {
       onBackClick();
       return;
     }
-    if (window.history.length > 1) {
-      window.history.back();
-      return;
-    }
-    if (backHref) {
-      router.push(backHref);
-      return;
-    }
-    if (eventContext?.ref) {
-      router.push(`/evento/${encodeURIComponent(eventContext.ref)}`);
-      return;
-    }
-    if (safeRedirect) {
-      router.push(safeRedirect);
-    }
+    navigateBack(router, fallbackHref);
   };
 
   const showBack = Boolean(onBackClick || backHref || eventContext || hasHistory);

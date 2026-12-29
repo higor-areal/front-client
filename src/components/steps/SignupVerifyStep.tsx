@@ -23,6 +23,7 @@ import {
   authVerifyDevice,
   isAuthLive,
 } from "@/lib/customer-auth";
+import { navigateBack } from "@/lib/navigation";
 import { AlertCircleIcon, SpinnerIcon } from "../Icons";
 import {
   CodeInput,
@@ -68,7 +69,7 @@ export function SignupVerifyStep({
     if (isAuthLive) {
       if (!draft.contact || !draft.challengeId) {
         if (hasAuthDone() && window.history.length > 1) {
-          window.history.back();
+          navigateBack({ push: (href) => router.replace(href) }, buildFlowHref("/entrar", query));
           return;
         }
         router.replace(buildFlowHref("/entrar", query));

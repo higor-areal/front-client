@@ -13,6 +13,7 @@ import {
 import { formatCpf, isValidCpf } from "@/lib/checkout-api";
 import { isAuthLive } from "@/lib/customer-auth";
 import { shake } from "@/lib/feedback";
+import { navigateBack } from "@/lib/navigation";
 import { AuthShell } from "../AuthShell";
 import styles from "../AuthShell.module.css";
 
@@ -34,7 +35,7 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
     const draft = readAuthDraft();
     if (isAuthLive && !(draft.contact && draft.challengeId && draft.code)) {
       if (hasAuthDone() && window.history.length > 1) {
-        window.history.back();
+        navigateBack({ push: (href) => router.replace(href) }, buildFlowHref("/entrar", query));
         return;
       }
       router.replace(buildFlowHref(draft.contact ? "/cadastro/verificar" : "/entrar", query));

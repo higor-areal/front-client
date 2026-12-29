@@ -25,6 +25,7 @@ import {
   authRequestDeviceCode,
   isAuthLive,
 } from "@/lib/customer-auth";
+import { navigateBack } from "@/lib/navigation";
 import {
   AlertCircleIcon,
   EyeIcon,
@@ -79,7 +80,7 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
     }
 
     if (isAuthLive && hasAuthDone() && window.history.length > 1) {
-      window.history.back();
+      navigateBack({ push: (href) => router.replace(href) }, buildFlowHref("/entrar", query));
       return;
     }
 

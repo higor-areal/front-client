@@ -1,0 +1,228 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { describe, it, afterEach } from "node:test";
+import { navigateBack } from "../src/lib/navigation.ts";
+
+const originalWindow = globalThis.window;
+
+function installFakeWindow({
+  href = "https://ingressolivre.com/perfil",
+  historyLength = 3,
+  onBack = () => {},
+} = {}) {
+  const listeners = new Map();
+  let backCalls = 0;
+
+  const fakeWindow = {
+    location: { href },
+    history: {
+      length: historyLength,
+      back() {
+        backCalls += 1;
+        onBack(fakeWindow, dispatch);
+      },
+    },
+    addEventListener(type, fn, opts) {
+      const list = listeners.get(type) ?? [];
+      list.push({ fn, once: Boolean(opts?.once) });
+      listeners.set(type, list);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type);
+      if (!list) return;
+      listeners.set(
+        type,
+        list.filter((entry) => entry.fn !== fn),
+      );
+    },
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  };
+
+  function dispatch(type) {
+    const list = [...(listeners.get(type) ?? [])];
+    for (const entry of list) {
+      if (entry.once) {
+        fakeWindow.removeEventListener(type, entry.fn);
+      }
+      entry.fn();
+    }
+  }
+
+  globalThis.window = fakeWindow;
+
+  return {
+    fakeWindow,
+    dispatch,
+    get backCalls() {
+      return backCalls;
+    },
+    listenerCount(type) {
+      return (listeners.get(type) ?? []).length;
+    },
+  };
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function walkSourceFiles(dir, out = []) {
+  for (const entry of readdirSync(dir)) {
+    const full = path.join(dir, entry);
+    const stat = statSync(full);
+    if (stat.isDirectory()) {
+      walkSourceFiles(full, out);
+    } else if (full.endsWith(".ts") || full.endsWith(".tsx")) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+afterEach(() => {
+  if (originalWindow === undefined) {
+    delete globalThis.window;
+  } else {
+    globalThis.window = originalWindow;
+  }
+});
+
+describe("navigateBack", () => {
+  it("goes straight to fallbackHref when history.length <= 1", () => {
+    const env = installFakeWindow({ historyLength: 1 });
+    const pushed = [];
+    navigateBack({ push: (href) => pushed.push(href) }, "/evento/ev-4821", 20);
+
+    assert.equal(env.backCalls, 0);
+    assert.deepEqual(pushed, ["/evento/ev-4821"]);
+  });
+
+  it("uses native history.back() and cancels fallback when URL changes via popstate", async () => {
+    const env = installFakeWindow({
+      href: "https://ingressolivre.com/perfil",
+      historyLength: 4,
+      onBack(win, dispatch) {
+        win.location.href = "https://ingressolivre.com/evento/festa-x";
+        dispatch("popstate");
+      },
+    });
+    const pushed = [];
+    navigateBack({ push: (href) => pushed.push(href) }, "/", 25);
+
+    await wait(50);
+
+    assert.equal(env.backCalls, 1);
+    assert.deepEqual(pushed, []);
+    assert.equal(env.listenerCount("popstate"), 0);
+    assert.equal(env.listenerCount("pagehide"), 0);
+  });
+
+  it("cancels fallback when pagehide fires (full document back navigation)", async () => {
+    const env = installFakeWindow({
+      href: "https://ingressolivre.com/perfil",
+      historyLength: 2,
+      onBack(_win, dispatch) {
+        dispatch("pagehide");
+      },
+    });
+    const pushed = [];
+    navigateBack({ push: (href) => pushed.push(href) }, "/", 25);
+
+    await wait(50);
+
+    assert.equal(env.backCalls, 1);
+    assert.deepEqual(pushed, []);
+    assert.equal(env.listenerCount("popstate"), 0);
+    assert.equal(env.listenerCount("pagehide"), 0);
+  });
+
+  it("falls back automatically when history.back() is a no-op (e.g. after F5 or replace)", async () => {
+    const env = installFakeWindow({
+      href: "https://ingressolivre.com/perfil",
+      historyLength: 5,
+      onBack() {
+        // Browser keeps the exact same URL (no-op rollback).
+      },
+    });
+    const pushed = [];
+    navigateBack({ push: (href) => pushed.push(href) }, "/evento/ev-4821", 25);
+
+    assert.equal(env.backCalls, 1);
+    assert.deepEqual(pushed, []);
+
+    await wait(50);
+
+    assert.deepEqual(pushed, ["/evento/ev-4821"]);
+    assert.equal(env.listenerCount("popstate"), 0);
+    assert.equal(env.listenerCount("pagehide"), 0);
+  });
+
+  it("still falls back if popstate fires without changing URL", async () => {
+    const env = installFakeWindow({
+      href: "https://ingressolivre.com/perfil",
+      historyLength: 3,
+      onBack(_win, dispatch) {
+        dispatch("popstate");
+      },
+    });
+    const pushed = [];
+    navigateBack({ push: (href) => pushed.push(href) }, "/", 25);
+
+    await wait(50);
+
+    assert.deepEqual(pushed, ["/"]);
+    assert.equal(env.listenerCount("popstate"), 0);
+    assert.equal(env.listenerCount("pagehide"), 0);
+  });
+
+  it("does not leak listeners when fallbackHref is omitted", () => {
+    const env = installFakeWindow({ historyLength: 3 });
+    navigateBack({ push: () => {} });
+
+    assert.equal(env.backCalls, 1);
+    assert.equal(env.listenerCount("popstate"), 0);
+    assert.equal(env.listenerCount("pagehide"), 0);
+  });
+});
+
+describe("back navigation architecture guard", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const srcDir = path.join(root, "src");
+  const navigationFile = path.join(srcDir, "lib", "navigation.ts");
+
+function stripComments(source) {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+}
+
+  it("forbids direct history.back() calls outside src/lib/navigation.ts", () => {
+    const offenders = [];
+    for (const file of walkSourceFiles(srcDir)) {
+      if (file === navigationFile) continue;
+      const content = stripComments(readFileSync(file, "utf8"));
+      if (/\bhistory\.back\s*\(/.test(content)) {
+        offenders.push(path.relative(root, file));
+      }
+    }
+    assert.deepEqual(
+      offenders,
+      [],
+      `Direct history.back() found outside src/lib/navigation.ts: ${offenders.join(", ")}. Use navigateBack() instead.`,
+    );
+  });
+
+  it("requires BackLink and AuthShell to delegate to navigateBack without document.referrer gating", () => {
+    for (const rel of ["src/components/site/BackLink.tsx", "src/components/AuthShell.tsx"]) {
+      const content = readFileSync(path.join(root, rel), "utf8");
+      assert.match(content, /\bnavigateBack\s*\(/, `${rel} must use navigateBack()`);
+      assert.doesNotMatch(
+        content,
+        /\bdocument\.referrer\b/,
+        `${rel} must not gate back navigation on document.referrer`,
+      );
+    }
+  });
+});

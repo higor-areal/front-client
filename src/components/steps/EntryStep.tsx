@@ -19,6 +19,7 @@ import {
   type FlowQueryParams,
 } from "@/lib/auth-flow";
 import { formatBrPhone, isValidBrWhatsApp } from "@/lib/phone";
+import { navigateBack } from "@/lib/navigation";
 import {
   authMe,
   authRequestDeviceCode,
@@ -86,7 +87,10 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
       .then(() => {
         if (!alive) return;
         if (justAuthed && window.history.length > 1) {
-          window.history.back();
+          navigateBack(
+            { push: (href) => window.location.replace(href) },
+            safeRedirect || "/perfil",
+          );
           return;
         }
         try {

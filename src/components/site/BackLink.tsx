@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { ArrowLeftIcon } from "@/components/Icons";
+import { navigateBack } from "@/lib/navigation";
 import styles from "./SiteShell.module.css";
 
 /**
- * Standard mobile-style back button: always rolls back via browser history
- * when there is a previous entry, only using `fallbackHref` if the page was
- * opened directly with no history stack.
+ * Standard mobile-style back button: rolls back via browser history and
+ * automatically falls back to `fallbackHref` if `history.back()` is a no-op.
  */
 export function BackLink({
   fallbackHref,
@@ -21,13 +21,7 @@ export function BackLink({
   const router = useRouter();
 
   const handleBack = () => {
-    if (window.history.length > 1) {
-      window.history.back();
-      return;
-    }
-    if (fallbackHref) {
-      router.push(fallbackHref);
-    }
+    navigateBack(router, fallbackHref);
   };
 
   return (
