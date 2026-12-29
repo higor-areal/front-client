@@ -12,9 +12,11 @@ import {
 import {
   buildFlowHref,
   clearAuthDraft,
+  consumePostAuthReturn,
   hasAuthDone,
   markAuthDone,
   readAuthDraft,
+  readLastEventPath,
   sanitizeRelativeRedirect,
   writeAuthDraft,
   type FlowQueryParams,
@@ -79,7 +81,12 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
       return;
     }
 
-    if (isAuthLive && hasAuthDone() && window.history.length > 1) {
+    if (isAuthLive && hasAuthDone()) {
+      const origin = consumePostAuthReturn();
+      if (origin) {
+        window.location.replace(origin);
+        return;
+      }
       navigateBack({ push: (href) => router.replace(href) }, buildFlowHref("/entrar", query));
       return;
     }
@@ -108,7 +115,9 @@ export function LoginPinStep({ eventContext, query }: LoginPinStepProps) {
       try {
         await authLogin(contact, pinValue);
         clearAuthDraft();
-        markAuthDone();
+        markAuthDone(
+          eventContext ? `/evento/${encodeURIComponent(eventContext.ref)}` : readLastEventPath(),
+        );
         window.location.replace(
           safeRedirect ||
             (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),

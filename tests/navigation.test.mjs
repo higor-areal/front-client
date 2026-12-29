@@ -3,6 +3,14 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, it, afterEach } from "node:test";
 import { navigateBack } from "../src/lib/navigation.ts";
+import {
+  clearAuthDone,
+  consumePostAuthReturn,
+  hasAuthDone,
+  markAuthDone,
+  readLastEventPath,
+  saveLastEventPath,
+} from "../src/lib/auth-flow.ts";
 
 const originalWindow = globalThis.window;
 
@@ -12,10 +20,20 @@ function installFakeWindow({
   onBack = () => {},
 } = {}) {
   const listeners = new Map();
+  const storage = new Map();
   let backCalls = 0;
 
   const fakeWindow = {
     location: { href },
+    sessionStorage: {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => {
+        storage.set(k, String(v));
+      },
+      removeItem: (k) => {
+        storage.delete(k);
+      },
+    },
     history: {
       length: historyLength,
       back() {
@@ -224,5 +242,44 @@ function stripComments(source) {
         `${rel} must not gate back navigation on document.referrer`,
       );
     }
+  });
+
+  it("requires AccountView and CheckoutFlow to skip auth history on Back after login", () => {
+    for (const rel of [
+      "src/components/account/AccountView.tsx",
+      "src/components/checkout/CheckoutFlow.tsx",
+    ]) {
+      const content = readFileSync(path.join(root, rel), "utf8");
+      assert.match(content, /\bskipAuthHistory\b/, `${rel} must pass skipAuthHistory to return directly to the event after login`);
+    }
+  });
+});
+
+describe("post-auth return to event", () => {
+  it("remembers the event page and returns directly to it once after login", () => {
+    installFakeWindow();
+    saveLastEventPath("/evento/festival-verao");
+    assert.equal(readLastEventPath(), "/evento/festival-verao");
+    assert.equal(hasAuthDone(), false);
+    assert.equal(consumePostAuthReturn(), undefined);
+
+    markAuthDone();
+    assert.equal(hasAuthDone(), true);
+    assert.equal(consumePostAuthReturn(), "/evento/festival-verao");
+
+    // Consumed once: subsequent clicks fall back to normal rollback.
+    assert.equal(hasAuthDone(), false);
+    assert.equal(consumePostAuthReturn(), undefined);
+  });
+
+  it("ignores non-event or unsafe external paths", () => {
+    installFakeWindow();
+    saveLastEventPath("https://evil.test/phish");
+    saveLastEventPath("/perfil");
+    assert.equal(readLastEventPath(), undefined);
+
+    markAuthDone("//evil.test");
+    assert.equal(consumePostAuthReturn(), undefined);
+    clearAuthDone();
   });
 });

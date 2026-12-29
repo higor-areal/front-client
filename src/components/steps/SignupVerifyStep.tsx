@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth-api";
 import {
   buildFlowHref,
+  consumePostAuthReturn,
   hasAuthDone,
   readAuthDraft,
   writeAuthDraft,
@@ -68,7 +69,12 @@ export function SignupVerifyStep({
     const draft = readAuthDraft();
     if (isAuthLive) {
       if (!draft.contact || !draft.challengeId) {
-        if (hasAuthDone() && window.history.length > 1) {
+        if (hasAuthDone()) {
+          const origin = consumePostAuthReturn();
+          if (origin) {
+            window.location.replace(origin);
+            return;
+          }
           navigateBack({ push: (href) => router.replace(href) }, buildFlowHref("/entrar", query));
           return;
         }

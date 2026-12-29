@@ -14,8 +14,11 @@ import {
 import {
   buildFlowHref,
   clearAuthDraft,
+  consumePostAuthReturn,
+  hasAuthDone,
   markAuthDone,
   readAuthDraft,
+  readLastEventPath,
   sanitizeRelativeRedirect,
   writeAuthDraft,
   type FlowQueryParams,
@@ -81,6 +84,13 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
   const [authResult, setAuthResult] = useState<AuthSuccessResult | null>(null);
 
   useEffect(() => {
+    if (isAuthLive && hasAuthDone()) {
+      const origin = consumePostAuthReturn();
+      if (origin) {
+        window.location.replace(origin);
+        return;
+      }
+    }
     const draft = readAuthDraft();
     if (!draft.contact) return;
 
@@ -269,7 +279,9 @@ export function RecoverPinStep({ eventContext, query }: RecoverPinStepProps) {
           return;
         }
         clearAuthDraft();
-        markAuthDone();
+        markAuthDone(
+          eventContext ? `/evento/${encodeURIComponent(eventContext.ref)}` : readLastEventPath(),
+        );
         window.location.replace(
           safeRedirect ||
             (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),

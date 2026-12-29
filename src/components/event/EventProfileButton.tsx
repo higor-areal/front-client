@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserIcon } from "@/components/Icons";
+import { clearAuthDone, saveLastEventPath } from "@/lib/auth-flow";
 import {
   getCachedSessionStatus,
   isAuthLive,
@@ -20,6 +21,9 @@ export function EventProfileButton({ className }: { className: string }) {
   const busyRef = useRef(false);
 
   useEffect(() => {
+    saveLastEventPath(window.location.pathname);
+    clearAuthDone();
+
     if (!isAuthLive) {
       router.prefetch(PROFILE_HREF);
       return;

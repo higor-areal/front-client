@@ -21,6 +21,7 @@ import {
   type EventTickets,
   type Ticket,
 } from "@/lib/account-api";
+import { readLastEventPath } from "@/lib/auth-flow";
 import { formatEventSchedule } from "@/lib/event-api";
 import { pop, shake } from "@/lib/feedback";
 import styles from "./Account.module.css";
@@ -55,6 +56,7 @@ function initials(name?: string) {
 
 export function AccountView() {
   const [me, setMe] = useState<Customer | null>(null);
+  const [backFallback, setBackFallback] = useState("/");
   const [tab, setTab] = useState<Tab>("upcoming");
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [leaving, setLeaving] = useState(false);
@@ -65,6 +67,8 @@ export function AccountView() {
   const toLogin = useCallback(() => window.location.replace(LOGIN_HREF), []);
 
   useEffect(() => {
+    const lastEvent = readLastEventPath();
+    if (lastEvent) setBackFallback(lastEvent);
     getMe()
       .then(setMe)
       .catch((err: unknown) => {
@@ -108,7 +112,7 @@ export function AccountView() {
     setLeaving(true);
     try {
       await logout();
-      window.location.assign(isAccountPreview ? "/" : "/entrar");
+      window.location.replace(isAccountPreview ? "/" : "/entrar");
     } catch (err) {
       setLeaving(false);
       setLogoutError(err instanceof Error ? err.message : "Não foi possível sair agora.");
@@ -120,7 +124,7 @@ export function AccountView() {
   const firstName = me?.name?.split(/\s+/)[0];
 
   return (
-    <SiteShell backHref="/" backLabel="Voltar">
+    <SiteShell backHref={backFallback} backLabel="Voltar" skipAuthHistory>
       <header className={styles.head}>
         <span className={styles.avatar} aria-hidden="true">
           {initials(me?.name) ?? <TicketIcon width={18} height={18} />}

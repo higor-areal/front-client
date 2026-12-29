@@ -12,8 +12,11 @@ import {
 import {
   buildFlowHref,
   clearAuthDraft,
+  consumePostAuthReturn,
+  hasAuthDone,
   markAuthDone,
   readAuthDraft,
+  readLastEventPath,
   sanitizeRelativeRedirect,
   writeAuthDraft,
   type FlowQueryParams,
@@ -63,6 +66,13 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
   useEffect(() => {
     const draft = readAuthDraft();
     if (isAuthLive && !(draft.challengeId && draft.code && draft.cpf && draft.fullName)) {
+      if (hasAuthDone()) {
+        const origin = consumePostAuthReturn();
+        if (origin) {
+          window.location.replace(origin);
+          return;
+        }
+      }
       router.replace(
         buildFlowHref(
           !draft.contact ? "/entrar" : !draft.code ? "/cadastro/verificar" : "/cadastro/nome",
@@ -135,7 +145,9 @@ export function SignupPinStep({ eventContext, query }: SignupPinStepProps) {
           return;
         }
         clearAuthDraft();
-        markAuthDone();
+        markAuthDone(
+          eventContext ? `/evento/${encodeURIComponent(eventContext.ref)}` : readLastEventPath(),
+        );
         window.location.replace(
           safeRedirect ||
             (eventContext ? `/checkout?event=${encodeURIComponent(eventContext.ref)}` : "/perfil"),

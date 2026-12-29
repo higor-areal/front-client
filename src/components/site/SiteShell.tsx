@@ -10,12 +10,14 @@ import styles from "./SiteShell.module.css";
 export function SiteShell({
   backHref = "/",
   backLabel,
+  skipAuthHistory = false,
   right,
   width = "default",
   children,
 }: {
   backHref?: string;
   backLabel?: string;
+  skipAuthHistory?: boolean;
   right?: ReactNode;
   /** default 560px; narrow 440px (ticket); wide 720px (reading pages) */
   width?: "default" | "narrow" | "wide";
@@ -26,7 +28,11 @@ export function SiteShell({
   return (
     <div className={[styles.page, widthClass].filter(Boolean).join(" ")}>
       <header className={styles.topBar}>
-        <BackLink fallbackHref={backHref} label={backLabel} />
+        <BackLink
+          fallbackHref={backHref}
+          label={backLabel}
+          skipAuthHistory={skipAuthHistory}
+        />
         {right ?? (
           <Link href="/" className={styles.brand} aria-label="Ingresso Livre">
             <img src="/brand-icon.svg" alt="" width={22} height={22} />

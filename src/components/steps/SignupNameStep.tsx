@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { EventContextSummary } from "@/lib/auth-api";
 import {
   buildFlowHref,
+  consumePostAuthReturn,
   hasAuthDone,
   readAuthDraft,
   writeAuthDraft,
@@ -34,7 +35,12 @@ export function SignupNameStep({ eventContext, query }: SignupNameStepProps) {
   useEffect(() => {
     const draft = readAuthDraft();
     if (isAuthLive && !(draft.contact && draft.challengeId && draft.code)) {
-      if (hasAuthDone() && window.history.length > 1) {
+      if (hasAuthDone()) {
+        const origin = consumePostAuthReturn();
+        if (origin) {
+          window.location.replace(origin);
+          return;
+        }
         navigateBack({ push: (href) => router.replace(href) }, buildFlowHref("/entrar", query));
         return;
       }

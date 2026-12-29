@@ -28,11 +28,39 @@ export interface FlowQueryParams {
 
 const STORAGE_KEY = "il_auth_flow_v1";
 const AUTH_DONE_KEY = "il_auth_done";
+const AUTH_ORIGIN_KEY = "il_auth_origin_v1";
+const LAST_EVENT_KEY = "il_last_event_v1";
 
-export function markAuthDone(): void {
+export function saveLastEventPath(pathname: string): void {
+  if (typeof window === "undefined") return;
+  const safe = sanitizeRelativeRedirect(pathname);
+  if (!safe || !safe.startsWith("/evento/")) return;
+  try {
+    window.sessionStorage.setItem(LAST_EVENT_KEY, safe);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function readLastEventPath(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(LAST_EVENT_KEY) ?? undefined;
+    const safe = sanitizeRelativeRedirect(raw);
+    return safe && safe.startsWith("/evento/") ? safe : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function markAuthDone(originHref?: string): void {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(AUTH_DONE_KEY, "1");
+    const safeOrigin = sanitizeRelativeRedirect(originHref) ?? readLastEventPath();
+    if (safeOrigin) {
+      window.sessionStorage.setItem(AUTH_ORIGIN_KEY, safeOrigin);
+    }
   } catch {
     // Ignore storage errors
   }
@@ -47,13 +75,31 @@ export function hasAuthDone(): boolean {
   }
 }
 
+export function readAuthOrigin(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_ORIGIN_KEY) ?? undefined;
+    return sanitizeRelativeRedirect(raw) ?? readLastEventPath();
+  } catch {
+    return readLastEventPath();
+  }
+}
+
 export function clearAuthDone(): void {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(AUTH_DONE_KEY);
+    window.sessionStorage.removeItem(AUTH_ORIGIN_KEY);
   } catch {
     // Ignore storage errors
   }
+}
+
+export function consumePostAuthReturn(): string | undefined {
+  if (!hasAuthDone()) return undefined;
+  const origin = readAuthOrigin();
+  clearAuthDone();
+  return origin;
 }
 
 const DEFAULT_DRAFT: AuthFlowDraft = {

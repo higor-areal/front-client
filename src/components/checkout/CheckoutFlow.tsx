@@ -809,7 +809,12 @@ function Shell({
   return (
     <div className={split ? `${styles.page} ${styles.split}` : styles.page}>
       <header className={styles.topBar}>
-        <BackLink fallbackHref={backHref} label="Voltar" className={styles.back} />
+        <BackLink
+          fallbackHref={backHref}
+          label="Voltar"
+          className={styles.back}
+          skipAuthHistory
+        />
         {right}
       </header>
       <main className={styles.column}>{children}</main>

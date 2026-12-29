@@ -11,7 +11,7 @@ import {
 } from "@/lib/auth-api";
 import {
   buildFlowHref,
-  clearAuthDone,
+  consumePostAuthReturn,
   hasAuthDone,
   readAuthDraft,
   sanitizeRelativeRedirect,
@@ -56,6 +56,7 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
   );
   const [choosing, setChoosing] = useState(false);
   const [choiceBusy, setChoiceBusy] = useState<"login" | "signup" | null>(null);
+  const [hidingForRedirect, setHidingForRedirect] = useState(false);
   const [errorKey, setErrorKey] = useState(0);
 
   const showError = (message: string) => {
@@ -64,35 +65,35 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
   };
 
   /* Already logged in: skip the form and go straight to the destination.
-     If the customer just finished auth and hit Back onto /entrar, keep rolling
-     back past /entrar so they are not trapped on /perfil. */
+     If the customer just finished auth and swiped back onto /entrar, hide the
+     form immediately and jump straight back to the saved event/origin. */
   useEffect(() => {
     if (!isAuthLive) return;
-    const GUARD_KEY = "il_auto_skip_at";
-    let justAuthed = false;
     if (hasAuthDone()) {
-      justAuthed = true;
-      clearAuthDone();
-    } else {
-      if (getCachedSessionStatus() === "unauthenticated") return;
-      try {
-        const last = Number(window.sessionStorage.getItem(GUARD_KEY) ?? 0);
-        if (Date.now() - last < 15_000) return;
-      } catch {
-        // Storage unavailable: still try once.
+      setHidingForRedirect(true);
+      const origin = consumePostAuthReturn();
+      if (origin) {
+        window.location.replace(origin);
+        return;
       }
+      navigateBack(
+        { push: (href) => window.location.replace(href) },
+        safeRedirect || "/perfil",
+      );
+      return;
+    }
+    const GUARD_KEY = "il_auto_skip_at";
+    if (getCachedSessionStatus() === "unauthenticated") return;
+    try {
+      const last = Number(window.sessionStorage.getItem(GUARD_KEY) ?? 0);
+      if (Date.now() - last < 15_000) return;
+    } catch {
+      // Storage unavailable: still try once.
     }
     let alive = true;
     authMe()
       .then(() => {
         if (!alive) return;
-        if (justAuthed && window.history.length > 1) {
-          navigateBack(
-            { push: (href) => window.location.replace(href) },
-            safeRedirect || "/perfil",
-          );
-          return;
-        }
         try {
           window.sessionStorage.setItem(GUARD_KEY, String(Date.now()));
         } catch {
@@ -258,6 +259,8 @@ export function EntryStep({ eventContext, query }: EntryStepProps) {
           : "/perfil"),
     });
   };
+
+  if (hidingForRedirect) return null;
 
   return (
     <AuthShell eventContext={eventContext} query={query}>

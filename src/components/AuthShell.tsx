@@ -7,6 +7,7 @@ import type { AuthSuccessResult, EventContextSummary } from "@/lib/auth-api";
 import {
   buildFlowHref,
   clearAuthDraft,
+  readLastEventPath,
   sanitizeRelativeRedirect,
   type FlowQueryParams,
 } from "@/lib/auth-flow";
@@ -46,18 +47,17 @@ export function AuthShell({
     setHasHistory(window.history.length > 1);
   }, []);
 
-  const fallbackHref =
-    backHref ??
-    (eventContext?.ref
-      ? `/evento/${encodeURIComponent(eventContext.ref)}`
-      : safeRedirect);
-
   const handleBack = () => {
     if (onBackClick) {
       onBackClick();
       return;
     }
-    navigateBack(router, fallbackHref);
+    const fallback =
+      backHref ??
+      (eventContext?.ref
+        ? `/evento/${encodeURIComponent(eventContext.ref)}`
+        : readLastEventPath() ?? safeRedirect);
+    navigateBack(router, fallback);
   };
 
   const showBack = Boolean(onBackClick || backHref || eventContext || hasHistory);

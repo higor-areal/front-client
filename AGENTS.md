@@ -42,6 +42,7 @@ A fonte da verdade do backend está em `/Users/higor/proj_ingresso_livre`:
   - Use `BackLink` (`src/components/site/BackLink.tsx`), `AuthShell` (`src/components/AuthShell.tsx`) ou chame `navigateBack(router, fallbackHref)` de `src/lib/navigation.ts`.
   - `navigateBack` verifica `window.history.length <= 1` (vai direto ao `fallbackHref`); caso contrário registra listeners de `popstate` e `pagehide`, chama `window.history.back()` e agenda uma checagem de `220ms`: se a URL mudar (ou `pagehide` disparar), cancela o fallback; se a URL permanecer igual, executa `router.push(fallbackHref)` automaticamente.
   - Nunca condicionar o Voltar a `document.referrer` (quebra em navegação SPA do Next.js).
+  - **Pós-login (`/perfil` e `/checkout`):** enquanto o cliente está dentro do fluxo de login/cadastro, o Voltar recua página a página normalmente; após concluir login/cadastro/recuperação de PIN, `markAuthDone()` registra a origem do evento (`saveLastEventPath` em `EventProfileButton`) e `BackLink` (`skipAuthHistory`) retorna direto ao evento sem voltar para telas de login.
 - **Guardrail automático:** `tests/navigation.test.mjs` falha o build se qualquer arquivo em `src/` fora de `src/lib/navigation.ts` chamar `history.back()` diretamente ou usar `document.referrer` em `BackLink`/`AuthShell`.
 
 ---
