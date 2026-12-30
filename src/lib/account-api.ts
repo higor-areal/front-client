@@ -1,20 +1,14 @@
-/**
- * Customer account: who is logged in, their tickets, one ticket with its QR.
- * Contract: CONTRATO-DADOS.md, sections 5.1–5.3.
- *
- * Example mode (login not live): example customer and tickets, plus the
- * tickets "bought" in the example checkout (kept in this browser).
- * Live mode: who-am-I comes from the real login; the ticket calls do not exist
- * in the API yet, so they fail with code "unavailable".
- */
-
 import { clearAuthDone, clearAuthDraft } from "@/lib/auth-flow";
-import { authLogout, authMe, AuthApiError, isAuthLive } from "@/lib/customer-auth";
+import { authLogout, authMe, AuthApiError, callApi, isAuthLive } from "@/lib/customer-auth";
 import { getDemoEventDetails, type WristbandColor } from "@/lib/event-api";
+import {
+  groupTickets, mapTicket, seenRequest, ticketQuery,
+  type ApiTicket, type EventTickets, type GuestNotice, type Ticket,
+  type TicketEvent, type TicketPage, type TicketPeriod,
+} from "@/lib/tickets";
 
 export const isAccountPreview = !isAuthLive;
-
-export type TicketStatus = "valid" | "used" | "cancelled" | "refunded";
+export const EXAMPLE_CUSTOMER = "Bia Exemplo";
 
 export interface Customer {
   customerId: string;
@@ -24,55 +18,20 @@ export interface Customer {
   isExample: boolean;
 }
 
-export interface TicketEvent {
-  slug: string;
-  name: string;
-  coverUrl?: string;
-  startsAt: string;
-  endsAt?: string;
-  ageRating?: string;
-  venueName: string;
-  venueCity: string;
-  venueAddress: string;
-  mapsUrl?: string;
-}
-
-export interface Ticket {
-  ticketId: string;
-  orderId: string;
-  status: TicketStatus;
-  ticketName: string;
-  batchLabel: string;
-  color?: WristbandColor;
-  holderName: string;
-  holderCpfMasked?: string;
-  qrPayload: string;
-  shortCode: string;
-  usedAt?: string;
-  entryNotes?: string;
-}
-
-export interface EventTickets {
-  event: TicketEvent;
-  tickets: Ticket[];
-}
-
 export interface TicketDetail {
   event: TicketEvent;
   ticket: Ticket;
-  /** All of this customer's tickets for the same event, in order. */
+  /** Ingressos deste evento carregados no perfil. */
   siblings: Pick<Ticket, "ticketId">[];
   isExample: boolean;
 }
 
-export class AccountError extends Error {
-  constructor(
-    message: string,
-    readonly code: "unauthorized" | "unavailable" | "ticket_not_found" | "network",
-  ) {
-    super(message);
-    this.name = "AccountError";
-  }
+// Ao voltar da autenticação, a marca anterior não pode desviar o novo login.
+export function loginIfExpired(error: unknown, destination: string): boolean {
+  if (!(error instanceof AuthApiError) || error.status !== 401) return false;
+  clearAuthDone();
+  window.location.replace(`/entrar?redirect=${encodeURIComponent(destination)}`);
+  return true;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -84,25 +43,14 @@ export async function getMe(): Promise<Customer> {
     await wait(250);
     return {
       customerId: "cus-exemplo",
-      name: "Cliente Exemplo",
+      name: EXAMPLE_CUSTOMER,
       phone: "+5511984213309",
       cpfMasked: "***.456.789-**",
       isExample: true,
     };
   }
-  try {
-    const { customerId } = await authMe();
-    // The API returns only the id for now (see CONTRATO-DADOS.md 5.1.1).
-    return { customerId, isExample: false };
-  } catch (err) {
-    if (err instanceof AuthApiError && err.status === 401) {
-      throw new AccountError("Entre na sua conta para continuar.", "unauthorized");
-    }
-    throw new AccountError(
-      err instanceof Error ? err.message : "Não foi possível carregar sua conta.",
-      err instanceof AuthApiError && err.code === "network" ? "network" : "unavailable",
-    );
-  }
+  const { customerId } = await authMe();
+  return { customerId, isExample: false };
 }
 
 export async function logout(): Promise<void> {
@@ -111,6 +59,7 @@ export async function logout(): Promise<void> {
     return;
   }
   await authLogout();
+  selection = undefined;
   clearAuthDraft();
   clearAuthDone();
 }
@@ -138,7 +87,7 @@ interface StoredPurchase {
 const SEED: StoredPurchase = {
   orderId: "ord-exemplo",
   eventSlug: "ev-4821",
-  holderName: "Cliente Exemplo",
+  holderName: EXAMPLE_CUSTOMER,
   purchasedAt: "2026-12-01T12:00:00-03:00",
   items: [
     { batchId: "pista-2", ticketName: "Pista", batchLabel: "2º lote", color: "azul", qty: 2 },
@@ -189,14 +138,15 @@ function exampleEvent(slug: string): TicketEvent | null {
   const e = getDemoEventDetails(slug);
   if (!e) return null;
   return {
+    id: e.slug,
     slug: e.slug,
+    status: "published",
     name: e.name,
     coverUrl: e.coverUrl,
     startsAt: e.startsAt,
     endsAt: e.endsAt,
     ageRating: e.ageRating,
     venueName: e.venue.name,
-    venueCity: e.venue.city,
     venueAddress: [e.venue.addressLine, e.venue.district, e.venue.city, e.venue.state]
       .filter(Boolean)
       .join(", "),
@@ -206,7 +156,8 @@ function exampleEvent(slug: string): TicketEvent | null {
 
 function exampleGroups(): EventTickets[] {
   const groups = new Map<string, EventTickets>();
-  for (const purchase of examplePurchases()) {
+  const purchases = examplePurchases();
+  for (const purchase of purchases) {
     const event = exampleEvent(purchase.eventSlug);
     if (!event) continue;
     const group = groups.get(event.slug) ?? { event, tickets: [] };
@@ -216,19 +167,30 @@ function exampleGroups(): EventTickets[] {
         group.tickets.push({
           ticketId,
           orderId: purchase.orderId,
+          kind: "paid",
           status: "valid",
           ticketName: item.ticketName,
           batchLabel: item.batchLabel,
           color: item.color,
           holderName: purchase.holderName,
           holderCpfMasked: "***.456.789-**",
-          qrPayload: `INGRESSO-LIVRE-EXEMPLO-NAO-VALE-PARA-ENTRADA:${ticketId}`,
           shortCode: shortCodeFor(ticketId),
           entryNotes: ENTRY_NOTES,
         });
       }
     }
     groups.set(event.slug, group);
+  }
+  const seed = groups.get(SEED.eventSlug);
+  if (seed && purchases[0] === SEED) {
+    seed.tickets.unshift({
+      ticketId: "tkt-exemplo-lista",
+      kind: "guest_list",
+      ticketName: "Lista free",
+      status: "valid",
+      deadline: exampleDeadline(seed.event.startsAt),
+      entryNotes: "Apresente seu documento com foto na entrada.",
+    });
   }
   return [...groups.values()];
 }
@@ -240,26 +202,58 @@ function isPast(event: TicketEvent, now = Date.now()): boolean {
   return end < now;
 }
 
-/* ---------- Tickets ---------- */
+/* ---------- Ingressos ---------- */
 
-const UNAVAILABLE =
-  "A lista de ingressos ainda não está disponível por aqui. Ela aparece assim que a emissão de ingressos for ligada.";
+export async function listMyTickets(
+  period: TicketPeriod,
+  signal: AbortSignal,
+  previous?: TicketPage,
+): Promise<TicketPage> {
+  if (isAccountPreview) {
+    await wait(350);
+    const groups = exampleGroups()
+      .filter((g) => isPast(g.event) === (period === "past"))
+      .sort((a, b) => {
+        const diff = Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt);
+        return period === "past" ? -diff : diff;
+      });
+    return { groups, nextCursor: null };
+  }
 
-export async function listMyTickets(when: "upcoming" | "past"): Promise<EventTickets[]> {
-  if (!isAccountPreview) throw new AccountError(UNAVAILABLE, "unavailable");
-  await wait(350);
-  return exampleGroups()
-    .filter((g) => isPast(g.event) === (when === "past"))
-    .sort((a, b) => {
-      const diff = new Date(a.event.startsAt).getTime() - new Date(b.event.startsAt).getTime();
-      return when === "past" ? -diff : diff;
-    });
+  const cursor = previous?.nextCursor;
+  try {
+    const data = await callApi<{ items: ApiTicket[]; next_cursor: string | null }>(
+      ticketQuery(period, cursor ?? undefined), { signal },
+    );
+    return { groups: groupTickets(data.items, previous?.groups), nextCursor: data.next_cursor };
+  } catch (error) {
+    if (cursor && error instanceof AuthApiError && error.code === "invalid_cursor") {
+      return listMyTickets(period, signal);
+    }
+    throw error;
+  }
 }
 
-export async function getTicket(ticketId: string): Promise<TicketDetail> {
+// Só os IDs da seleção atual ficam em memória para as setas. Cada abertura
+// consulta novamente o ingresso e o QR, inclusive ao alternar entre eles.
+let selection: { eventId: string; siblings: { ticketId: string }[] } | undefined;
+
+export function selectTicketGroup(group: EventTickets): void {
+  selection = {
+    eventId: group.event.id,
+    siblings: group.tickets.map(({ ticketId }) => ({ ticketId })),
+  };
+}
+
+const ticketPath = (id: string) => `/customers/tickets/${encodeURIComponent(id)}`;
+
+export async function getTicket(ticketId: string, signal: AbortSignal): Promise<TicketDetail> {
   if (!isAccountPreview) {
-    await getMe(); // no session → "unauthorized" → login, then back here
-    throw new AccountError(UNAVAILABLE, "unavailable");
+    const data = await callApi<ApiTicket>(ticketPath(ticketId), { signal });
+    const { event, ticket } = mapTicket(data);
+    const siblings = selection?.eventId === event.id &&
+      selection.siblings.some((s) => s.ticketId === ticketId) ? selection.siblings : [];
+    return { event, ticket, siblings, isExample: false };
   }
   await wait(250);
   for (const group of exampleGroups()) {
@@ -273,7 +267,50 @@ export async function getTicket(ticketId: string): Promise<TicketDetail> {
       };
     }
   }
-  throw new AccountError("Não encontramos este ingresso na sua conta.", "ticket_not_found");
+  throw new AuthApiError("Não encontramos este ingresso na sua conta.", "ticket_not_found", 404);
+}
+
+export async function getTicketQr(ticketId: string, signal: AbortSignal): Promise<string> {
+  if (isAccountPreview) return `INGRESSO-LIVRE-EXEMPLO-NAO-VALE-PARA-ENTRADA:${ticketId}`;
+  const data = await callApi<{ qr: string }>(`${ticketPath(ticketId)}/qr`, { signal });
+  if (!data?.qr || typeof data.qr !== "string") throw new Error("QR Code indisponível.");
+  return data.qr;
+}
+
+/* ---------- Avisos de Lista Free ---------- */
+
+function exampleDeadline(start: string): string {
+  return new Date(Date.parse(start) + 3_600_000).toISOString();
+}
+
+let exampleSeen = false;
+
+export async function listGuestNotices(signal: AbortSignal): Promise<GuestNotice[]> {
+  if (isAccountPreview) {
+    const event = exampleEvent(SEED.eventSlug);
+    if (!event || exampleSeen || readPurchases().length) return [];
+    return [{
+      guest_invite_id: "convite-exemplo",
+      promoter_name: "Coletivo Horizonte",
+      quantity: 1,
+      entry_deadline_at: exampleDeadline(event.startsAt),
+      event: {
+        event_id: event.id, slug: event.slug, name: event.name,
+        starts_at: event.startsAt, ends_at: event.endsAt ?? event.startsAt,
+      },
+    }];
+  }
+  const data = await callApi<{ items: GuestNotice[] }>("/customers/guest-notices", { signal });
+  return data?.items ?? [];
+}
+
+export async function markGuestNoticeSeen(notice: GuestNotice): Promise<void> {
+  if (isAccountPreview) {
+    exampleSeen = true;
+    return;
+  }
+  const { path, body } = seenRequest(notice);
+  await callApi<void>(path, { method: "PUT", body, signal: AbortSignal.timeout(8000) });
 }
 
 export function formatPhoneBr(e164?: string): string | undefined {

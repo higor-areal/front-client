@@ -11,37 +11,29 @@ import {
 } from "@/components/Icons";
 import { SiteShell } from "@/components/site/SiteShell";
 import {
-  AccountError,
+  loginIfExpired,
+  selectTicketGroup,
   formatPhoneBr,
   getMe,
   isAccountPreview,
   listMyTickets,
   logout,
   type Customer,
-  type EventTickets,
-  type Ticket,
 } from "@/lib/account-api";
+import {
+  canShowQr, eventWarning, ticketLabels,
+  type EventTickets, type TicketPage, type TicketPeriod,
+} from "@/lib/tickets";
+import { GuestNotices } from "./GuestNotices";
 import { readLastEventPath } from "@/lib/auth-flow";
-import { formatEventSchedule } from "@/lib/event-api";
+import { formatEventSchedule, formatDateShort, formatTime } from "@/lib/event-api";
 import { pop, shake } from "@/lib/feedback";
 import styles from "./Account.module.css";
 
-type Tab = "upcoming" | "past";
-
 type ListState =
   | { status: "loading" }
-  | { status: "ready"; groups: EventTickets[] }
-  | { status: "unavailable"; message: string }
+  | { status: "ready"; page: TicketPage; loadingMore?: boolean; moreError?: string }
   | { status: "error"; message: string };
-
-const LOGIN_HREF = "/entrar?redirect=%2Fperfil";
-
-const STATUS_LABEL: Record<Ticket["status"], string | null> = {
-  valid: null,
-  used: "Usado",
-  cancelled: "Cancelado",
-  refunded: "Reembolsado",
-};
 
 function initials(name?: string) {
   if (!name) return null;
@@ -57,54 +49,104 @@ function initials(name?: string) {
 export function AccountView() {
   const [me, setMe] = useState<Customer | null>(null);
   const [backFallback, setBackFallback] = useState("/");
-  const [tab, setTab] = useState<Tab>("upcoming");
+  const [tab, setTab] = useState<TicketPeriod>("upcoming");
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [leaving, setLeaving] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const logoutRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
 
-  const toLogin = useCallback(() => window.location.replace(LOGIN_HREF), []);
+  const request = useRef<AbortController | null>(null);
+  const searched = useRef(new Set<string>());
+  const [focusEvent, setFocusEvent] = useState("");
 
   useEffect(() => {
+    let active = true;
     const lastEvent = readLastEventPath();
     if (lastEvent) setBackFallback(lastEvent);
+    function syncAnchor() {
+      const target = /^#evento-([a-zA-Z0-9_-]{1,64})$/.exec(window.location.hash);
+      searched.current.clear();
+      setFocusEvent(target?.[1] ?? "");
+      setTab(window.location.hash === "#passados" ? "past" : "upcoming");
+    }
+    syncAnchor();
+    window.addEventListener("hashchange", syncAnchor);
     getMe()
-      .then(setMe)
+      .then((customer) => {
+        if (active) setMe(customer);
+      })
       .catch((err: unknown) => {
-        if (err instanceof AccountError && err.code === "unauthorized") toLogin();
-        else
-          setList({
-            status: "error",
-            message: err instanceof Error ? err.message : "Não foi possível carregar sua conta.",
-          });
+        if (!active || loginIfExpired(err, "/perfil")) return;
+        setList({ status: "error", message: "Não foi possível carregar sua conta." });
       });
-  }, [toLogin]);
+    return () => {
+      active = false;
+      window.removeEventListener("hashchange", syncAnchor);
+    };
+  }, []);
 
-  const loadTickets = useCallback(
-    async (which: Tab) => {
-      setList({ status: "loading" });
-      try {
-        setList({ status: "ready", groups: await listMyTickets(which) });
-      } catch (err) {
-        if (err instanceof AccountError && err.code === "unauthorized") return toLogin();
-        if (err instanceof AccountError && err.code === "unavailable") {
-          setList({ status: "unavailable", message: err.message });
-          return;
-        }
-        setList({
-          status: "error",
-          message: err instanceof Error ? err.message : "Não foi possível carregar seus ingressos.",
-        });
-        shake(retryRef.current);
-      }
-    },
-    [toLogin],
-  );
+  const loadTickets = useCallback(async (period: TicketPeriod, previous?: TicketPage) => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setList(previous
+      ? { status: "ready", page: previous, loadingMore: true }
+      : { status: "loading" });
+    try {
+      const page = await listMyTickets(period, controller.signal, previous);
+      if (!controller.signal.aborted) setList({ status: "ready", page });
+    } catch (err) {
+      if (controller.signal.aborted || loginIfExpired(err, "/perfil")) return;
+      const message = "Não foi possível carregar seus ingressos agora.";
+      setList(previous
+        ? { status: "ready", page: previous, moreError: message }
+        : { status: "error", message });
+    }
+  }, []);
 
   useEffect(() => {
     if (me) void loadTickets(tab);
+    return () => request.current?.abort();
   }, [me, tab, loadTickets]);
+
+  useEffect(() => {
+    if (list.status === "error" || (list.status === "ready" && list.moreError)) {
+      shake(retryRef.current);
+    }
+  }, [list]);
+
+  useEffect(() => {
+    if (!focusEvent || tab !== "upcoming" || list.status !== "ready") return;
+    const target = document.getElementById(`evento-${focusEvent}`);
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+      setFocusEvent("");
+    } else if (!list.loadingMore && !list.moreError) {
+      // O convite pode estar depois dos primeiros 20 ingressos. Evitar um ciclo
+      // se o servidor reiniciar a paginação por causa de um cursor inválido.
+      const cursor = list.page.nextCursor;
+      if (cursor && !searched.current.has(cursor)) {
+        searched.current.add(cursor);
+        void loadTickets("upcoming", list.page);
+      } else {
+        setFocusEvent("");
+      }
+    }
+  }, [focusEvent, tab, list, loadTickets]);
+
+  function viewInvitation(slug: string) {
+    searched.current.clear();
+    window.history.replaceState(null, "", `/perfil#evento-${encodeURIComponent(slug)}`);
+    setFocusEvent(slug);
+    if (tab !== "upcoming") {
+      setList({ status: "loading" });
+      setTab("upcoming");
+    } else if (list.status !== "ready" || !list.page.groups.some((g) => g.event.slug === slug)) {
+      void loadTickets("upcoming");
+    }
+  }
 
   const handleLogout = async () => {
     if (leaving) return;
@@ -142,7 +184,7 @@ export function AccountView() {
           type="button"
           className={styles.logoutBtn}
           onClick={() => void handleLogout()}
-          disabled={!me}
+          disabled={!me || leaving}
           aria-busy={leaving}
         >
           {leaving ? <SpinnerIcon className={styles.spin} /> : <LogOutIcon />}
@@ -157,18 +199,26 @@ export function AccountView() {
         </p>
       )}
 
+      {me && (
+        <GuestNotices
+          onView={viewInvitation}
+          groups={list.status === "ready" ? list.page.groups : undefined}
+        />
+      )}
+
       <h2 className={styles.sectionTitle}>Meus ingressos</h2>
 
-      <div className={styles.segmented} role="tablist" aria-label="Período">
+      <div className={styles.segmented} role="group" aria-label="Período">
         {(["upcoming", "past"] as const).map((t) => (
           <button
             key={t}
             type="button"
-            role="tab"
-            aria-selected={tab === t}
+            aria-pressed={tab === t}
             className={[styles.segment, tab === t ? styles.segmentOn : ""].join(" ")}
             onClick={(e) => {
               if (t !== tab) {
+                window.history.replaceState(null, "", t === "past" ? "/perfil#passados" : "/perfil");
+                setFocusEvent("");
                 setTab(t);
                 pop(e.currentTarget);
               }
@@ -188,13 +238,6 @@ export function AccountView() {
           </div>
         )}
 
-        {list.status === "unavailable" && (
-          <div className={styles.notice}>
-            <TicketIcon width={20} height={20} />
-            <p>{list.message}</p>
-          </div>
-        )}
-
         {list.status === "error" && (
           <div className={styles.errorBox} role="alert">
             <AlertCircleIcon width={18} height={18} />
@@ -210,23 +253,39 @@ export function AccountView() {
           </div>
         )}
 
-        {list.status === "ready" && list.groups.length === 0 && (
+        {list.status === "ready" && list.page.groups.length === 0 && (
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>
               {tab === "upcoming" ? "Nenhum ingresso por aqui" : "Nenhum evento passado"}
             </p>
             <p className={styles.emptyText}>
               {tab === "upcoming"
-                ? "Quando você comprar ingressos, eles aparecem aqui com o QR Code de entrada."
+                ? "Seus ingressos comprados e os convites de Lista free aparecem aqui."
                 : "Ingressos de eventos que já aconteceram ficam guardados aqui."}
             </p>
           </div>
         )}
 
-        {list.status === "ready" &&
-          list.groups.map((group) => (
-            <EventGroup key={group.event.slug} group={group} past={tab === "past"} />
-          ))}
+        {list.status === "ready" && (
+          <>
+            {list.page.groups.map((group) => (
+              <EventGroup key={group.event.id} group={group} past={tab === "past"} />
+            ))}
+            {list.moreError && <p className={styles.moreError} role="alert">{list.moreError}</p>}
+            {list.page.nextCursor && (
+              <button
+                ref={retryRef}
+                type="button"
+                className={styles.moreBtn}
+                disabled={list.loadingMore}
+                aria-busy={list.loadingMore}
+                onClick={() => void loadTickets(tab, list.page)}
+              >
+                {list.loadingMore ? "Carregando…" : list.moreError ? "Tentar de novo" : "Carregar mais ingressos"}
+              </button>
+            )}
+          </>
+        )}
       </section>
     </SiteShell>
   );
@@ -235,45 +294,65 @@ export function AccountView() {
 function EventGroup({ group, past }: { group: EventTickets; past: boolean }) {
   const { event, tickets } = group;
   const schedule = formatEventSchedule(event.startsAt, event.endsAt);
+  const warning = eventWarning(event.status);
   return (
-    <article className={[styles.group, past ? styles.groupPast : ""].join(" ")}>
-      <Link href={`/evento/${event.slug}`} className={styles.groupHero}>
+    <article
+      id={`evento-${event.slug}`}
+      aria-label={event.name}
+      tabIndex={-1}
+      className={styles.group}
+    >
+      <Link href={`/evento/${encodeURIComponent(event.slug)}`} className={styles.groupHero}>
         {event.coverUrl && <img src={event.coverUrl} alt="" className={styles.groupCover} />}
         <span className={styles.groupHeroText}>
           <span className={styles.groupName}>{event.name}</span>
           <span className={styles.groupMeta}>
             {schedule.short} · {event.venueName}
           </span>
+          {warning && <span className={styles.warning}>{warning}</span>}
         </span>
       </Link>
-
       <ul className={styles.tickets}>
-        {tickets.map((t, i) => {
-          const status = STATUS_LABEL[t.status];
+        {tickets.map((ticket, i) => {
+          const entry = canShowQr(event, ticket) && !past;
+          const meta = [ticket.batchLabel, ticket.holderName].filter(Boolean).join(" · ");
           return (
-            <li key={t.ticketId}>
-              <Link href={`/ingresso/${encodeURIComponent(t.ticketId)}`} className={styles.ticketRow}>
-                <img
-                  src={`/assets/ingressos/ingresso-${t.color ?? "azul"}.svg`}
-                  alt=""
-                  width={36}
-                  height={36}
-                  className={styles.band}
-                />
+            <li key={ticket.ticketId}>
+              <Link
+                href={`/ingresso/${encodeURIComponent(ticket.ticketId)}`}
+                className={styles.ticketRow}
+                onClick={() => selectTicketGroup(group)}
+              >
+                {ticket.color ? (
+                  <img
+                    src={`/assets/ingressos/ingresso-${ticket.color}.svg`}
+                    alt=""
+                    width={36}
+                    height={36}
+                    className={styles.band}
+                  />
+                ) : (
+                  <span className={styles.icon}><TicketIcon width={21} height={21} /></span>
+                )}
                 <span className={styles.ticketText}>
                   <span className={styles.ticketName}>
-                    {t.ticketName}
-                    <span className={styles.ticketCount}>
-                      {i + 1}/{tickets.length}
+                    {ticket.ticketName}
+                    {tickets.length > 1 && (
+                      <span className={styles.ticketCount}>{i + 1}/{tickets.length}</span>
+                    )}
+                  </span>
+                  {ticket.deadline && (
+                    <span className={styles.ticketMeta}>
+                      Entrada até {formatTime(ticket.deadline)} de {formatDateShort(ticket.deadline)} (Brasília)
                     </span>
-                  </span>
-                  <span className={styles.ticketMeta}>
-                    {/^lote\b/i.test(t.batchLabel) ? t.batchLabel : `Lote: ${t.batchLabel}`} · {t.holderName}
-                  </span>
+                  )}
+                  {meta && <span className={styles.ticketMeta}>{meta}</span>}
+                  {ticket.status !== "valid" && (
+                    <span className={styles.ticketMeta}>{ticketLabels[ticket.status]}</span>
+                  )}
                 </span>
-                {status && <span className={styles.statusTag}>{status}</span>}
                 <span className={styles.openQr}>
-                  {past ? "Ver" : "QR Code"}
+                  {entry ? "QR Code" : "Ver"}
                   <ChevronRightIcon width={16} height={16} />
                 </span>
               </Link>

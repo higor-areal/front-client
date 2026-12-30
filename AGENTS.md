@@ -16,8 +16,8 @@ Guia de trabalho, regras obrigatórias, testes e contrato de API para agentes at
 
 A fonte da verdade do backend está em `/Users/higor/proj_ingresso_livre`:
 
-- **Exemplos executáveis (`.http`):** `/Users/higor/proj_ingresso_livre/http/customers/` (`catalog.http`, `signup_challenges.http`, `signup.http`, `sessions.http`, `devices.http`, `pin_resets.http`, `orders.http`)
-- **Documentação geral:** `/Users/higor/proj_ingresso_livre/docs/frontend.md` e `CONTRATO-DADOS.md`
+- **Exemplos executáveis (`.http`):** `/Users/higor/proj_ingresso_livre/http/customers/` (`catalog.http`, `signup_challenges.http`, `signup.http`, `sessions.http`, `devices.http`, `pin_resets.http`, `tickets.http`, `guest_notices.http`, `orders.http`)
+- **Documentação geral:** `/Users/higor/proj_ingresso_livre/docs/frontend.md` e `/Users/higor/proj_ingresso_livre/fluxos.md`. Resumo local em [CONTRATO-DADOS.md](./CONTRATO-DADOS.md).
 
 ### Regras de integração
 
@@ -27,9 +27,14 @@ A fonte da verdade do backend está em `/Users/higor/proj_ingresso_livre`:
    - Os cookies `customer_device` e `customer_session` são gerenciados pela API (sem proxy BFF).
    - Nunca salvar token, PIN ou telefone cru em `localStorage`.
 3. **Telefone brasileiro (9º dígito):**
-   - `toE164Br()` em `src/lib/phone.ts` normaliza celulares BR de 10 dígitos inserindo o `9` após o DDD automaticamente (`(92) 9123-4567` → `+5592991234567`), evitando duplicidade de conta e estouro de rate limit.
+   - `toE164Br()` em `src/lib/phone.ts` normaliza celulares BR de 10 dígitos inserindo o `9` após o DDD automaticamente (`(92) 9123-4567` → `+5592991234567`), quando o primeiro dígito após o DDD está entre 6 e 9. A API mantém os fixos de 2 a 5 sem alteração.
 4. **Pré-verificação de sessão na tela do evento:**
    - `preloadSession()` em `src/lib/customer-auth.ts` verifica a sessão em background já na abertura de `/evento/[slug]` (`EventProfileButton` e `TicketLauncher`), para o clique no perfil ou em **Continuar** rotear direto para `/perfil`, `/checkout` ou `/entrar` sem passar pela tela errada.
+5. **Conta, ingressos e avisos** (`src/lib/account-api.ts` e `src/lib/tickets.ts`):
+   - A opção `auth` já inclui os ingressos e convites. O perfil agrupa por `event.event_id`, deduplica por `ticket_id` e respeita `period` e `next_cursor` da API. Reiniciar a paginação ao trocar de aba.
+   - Consultar o ingresso a cada abertura. Solicitar `GET /customers/tickets/{ticket_id}/qr` somente em evento `published` com ingresso `valid` ou `refund_requested`. Renderizar `qr` em modo byte sem persistir. Em `404 ticket_qr_not_found`, reler a situação. Em `503 ticket_qr_unavailable`, manter o ingresso visível e permitir nova tentativa.
+   - Mostrar um convite de Lista free por vez no evento e no perfil. Abrir o envelope por toque, sem confirmar a leitura e sem sobrepor o QR. Ao escolher “Ver ingressos”, “Vou perder esse” ou fechar o convite, enviar ao `PUT /customers/guest-notices/{guest_invite_id}/seen` o texto original de `entry_deadline_at`, preservando fuso e microssegundos. Dispensar o aviso mantém os ingressos na conta.
+6. **Checkout:** `/orders` só está disponível no backend local. Manter o catálogo real em modo de consulta enquanto os pagamentos estiverem indisponíveis. O checkout de exemplo não deve gerar ingressos reais.
 
 ---
 
@@ -61,6 +66,6 @@ A fonte da verdade do backend está em `/Users/higor/proj_ingresso_livre`:
 
 Antes de concluir qualquer alteração ou abrir deploy, **é obrigatório** rodar e passar:
 
-1. **`npm test`** — executa a suíte `tests/*.test.mjs` (comportamento de `navigateBack`, guarda arquitetural contra `history.back()` direto e normalização de telefone BR). **Obrigatório no CI (`.github/workflows/deploy.yml`)**: o deploy no Cloudflare Workers é bloqueado se falhar.
+1. **`npm test`** — executa a suíte `tests/*.test.mjs` (comportamento de `navigateBack`, guarda arquitetural contra `history.back()` direto, normalização de telefone BR, paginação, estados de ingresso, QR e avisos). **Obrigatório no CI (`.github/workflows/deploy.yml`)**: o deploy no Cloudflare Workers é bloqueado se falhar.
 2. **`npm run typecheck`** — `tsc --noEmit` (também obrigatório no CI).
 3. **`npm run build`** (ou `npm run build:cf`) — garante compilação e geração de rotas sem erros.

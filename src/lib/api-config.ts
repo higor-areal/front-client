@@ -5,7 +5,7 @@
  * NEXT_PUBLIC_API_FEATURES  comma list of parts already backed by real routes.
  *   events   GET /events/:slug, tickets on sale included (live)
  *   auth     direct browser calls with credentials: "include" against the
- *            customer API (/customers/*), using its httpOnly cookies (live)
+ *            customer API (account, tickets, QR and guest notices), via HttpOnly cookies
  *   checkout orders and payments          (not wired in the front yet)
  * Default: "events,auth". Without NEXT_PUBLIC_API_BASE_URL everything runs in
  * example mode.

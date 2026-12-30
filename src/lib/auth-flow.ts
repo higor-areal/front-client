@@ -31,6 +31,42 @@ const AUTH_DONE_KEY = "il_auth_done";
 const AUTH_ORIGIN_KEY = "il_auth_origin_v1";
 const LAST_EVENT_KEY = "il_last_event_v1";
 
+// A API de sessão só retorna o ID. O primeiro nome usado na saudação
+// fica restrito à aba de cadastro e só vale para a conta confirmada.
+const GREETING_KEY = "il_signup_greeting_v1";
+
+export function saveSignupGreeting(customerId: string, name: string): void {
+  const firstName = name.trim().split(/\s+/)[0];
+  if (!customerId || !firstName) return;
+  try {
+    window.sessionStorage.setItem(GREETING_KEY, JSON.stringify({ customerId, firstName }));
+  } catch {
+    // A saudação funciona sem nome quando o navegador bloqueia o armazenamento.
+  }
+}
+
+export function readSignupGreeting(customerId: string): string | undefined {
+  try {
+    const raw = window.sessionStorage.getItem(GREETING_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (customerId && saved?.customerId === customerId && typeof saved.firstName === "string") {
+      return saved.firstName;
+    }
+    clearSignupGreeting();
+  } catch {
+    return undefined;
+  }
+}
+
+export function clearSignupGreeting(): void {
+  try {
+    window.sessionStorage.removeItem(GREETING_KEY);
+  } catch {
+    // Armazenamento indisponível.
+  }
+}
+
 export function saveLastEventPath(pathname: string): void {
   if (typeof window === "undefined") return;
   const safe = sanitizeRelativeRedirect(pathname);

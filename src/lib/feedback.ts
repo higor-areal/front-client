@@ -7,6 +7,7 @@
 function vibrate(pattern: number | number[]) {
   try {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      if (navigator.userActivation?.hasBeenActive === false) return;
       navigator.vibrate(pattern);
     }
   } catch {

@@ -3,88 +3,118 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  AlertCircleIcon,
-  ArrowLeftIcon,
-  ArrowUpRightIcon,
-  ChevronRightIcon,
-  CopyIcon,
-  CheckIcon,
+  AlertCircleIcon, ArrowLeftIcon, ArrowUpRightIcon, ChevronRightIcon, CopyIcon, CheckIcon,
 } from "@/components/Icons";
 import { SiteShell } from "@/components/site/SiteShell";
-import { AccountError, getTicket, type TicketDetail } from "@/lib/account-api";
-import { formatEventSchedule, formatTime } from "@/lib/event-api";
+import { getTicket, getTicketQr, loginIfExpired, type TicketDetail } from "@/lib/account-api";
+import { AuthApiError } from "@/lib/customer-auth";
+import { formatEventSchedule, formatDateShort, formatTime } from "@/lib/event-api";
 import { pop, shake } from "@/lib/feedback";
+import { canShowQr, eventWarning, ticketLabels } from "@/lib/tickets";
 import styles from "./Ticket.module.css";
 
 type State =
   | { status: "loading" }
-  | { status: "ready"; data: TicketDetail }
-  | { status: "missing"; message: string }
-  | { status: "unavailable"; message: string }
-  | { status: "error"; message: string };
+  | { status: "ready"; data: TicketDetail; qr?: string; qrError?: string }
+  | { status: "missing" | "error"; message: string };
+
+function ticketHref(id: string) {
+  return `/ingresso/${encodeURIComponent(id)}`;
+}
 
 export function TicketView({ ticketId }: { ticketId: string }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
-  const [qr, setQr] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
   const [copied, setCopied] = useState(false);
   const codeRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
 
-  const load = useCallback(async () => {
-    setState({ status: "loading" });
-    try {
-      setState({ status: "ready", data: await getTicket(ticketId) });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Não foi possível abrir o ingresso.";
-      if (err instanceof AccountError) {
-        if (err.code === "unauthorized") {
-          window.location.replace(
-            `/entrar?redirect=${encodeURIComponent(`/ingresso/${ticketId}`)}`,
+  useEffect(() => {
+    let controller: AbortController | undefined;
+
+    async function load() {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      setState({ status: "loading" });
+      try {
+        const data = await getTicket(ticketId, signal);
+        if (signal.aborted) return;
+        setState({ status: "ready", data });
+        if (!canShowQr(data.event, data.ticket)) return;
+
+        try {
+          const payload = await getTicketQr(ticketId, signal);
+          if (signal.aborted) return;
+          const qr = await QRCode.toDataURL(
+            [{ mode: "byte", data: new TextEncoder().encode(payload) }],
+            { margin: 4, scale: 12, errorCorrectionLevel: "M", color: { dark: "#09090b", light: "#ffffff" } },
           );
-          return;
+          if (!signal.aborted) setState({ status: "ready", data, qr });
+        } catch (err) {
+          if (signal.aborted || loginIfExpired(err, ticketHref(ticketId))) return;
+          if (err instanceof AuthApiError && err.code === "ticket_qr_not_found") {
+            // A portaria pode ter usado o ingresso entre as duas chamadas.
+            const updated = await getTicket(ticketId, signal);
+            if (signal.aborted) return;
+            setState({
+              status: "ready", data: updated,
+              qrError: canShowQr(updated.event, updated.ticket) ? err.message : undefined,
+            });
+            return;
+          }
+          setState({
+            status: "ready", data,
+            qrError: err instanceof AuthApiError && err.code === "ticket_qr_unavailable"
+              ? err.message : "Não foi possível carregar o QR Code.",
+          });
         }
-        if (err.code === "ticket_not_found") return setState({ status: "missing", message });
-        if (err.code === "unavailable") return setState({ status: "unavailable", message });
+      } catch (err) {
+        if (signal.aborted || loginIfExpired(err, ticketHref(ticketId))) return;
+        if (err instanceof AuthApiError && ["ticket_not_found", "invalid_ticket_id"].includes(err.code)) {
+          setState({ status: "missing", message: err.message });
+        } else {
+          setState({ status: "error", message: "Confira sua conexão e tente de novo." });
+        }
       }
-      setState({ status: "error", message });
+    }
+
+    function hide() {
+      controller?.abort();
+      setState({ status: "loading" });
+    }
+    function onVisibility() {
+      if (document.visibilityState === "visible") void load();
+      else hide();
+    }
+    if (document.visibilityState === "visible") void load();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", hide);
+    return () => {
+      controller?.abort();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", hide);
+    };
+  }, [ticketId, revision]);
+
+  useEffect(() => {
+    if (state.status === "error" || (state.status === "ready" && state.qrError)) {
       shake(retryRef.current);
     }
-  }, [ticketId]);
+  }, [state]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const payload = state.status === "ready" ? state.data.ticket.qrPayload : null;
-  useEffect(() => {
-    if (!payload) return;
-    let alive = true;
-    setQr(null);
-    QRCode.toDataURL(payload, {
-      margin: 1,
-      width: 560,
-      errorCorrectionLevel: "M",
-      color: { dark: "#09090b", light: "#ffffff" },
-    })
-      .then((url) => alive && setQr(url))
-      .catch(() => alive && setQr(null));
-    return () => {
-      alive = false;
-    };
-  }, [payload]);
-
-  /* Arrow keys step through the event's tickets */
   const siblings = state.status === "ready" ? state.data.siblings : [];
   const index = siblings.findIndex((s) => s.ticketId === ticketId);
-  const prevId = index > 0 ? siblings[index - 1].ticketId : null;
-  const nextId = index >= 0 && index < siblings.length - 1 ? siblings[index + 1].ticketId : null;
+  const prevId = siblings[index - 1]?.ticketId;
+  const nextId = siblings[index + 1]?.ticketId;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft" && prevId) router.replace(`/ingresso/${encodeURIComponent(prevId)}`);
-      if (e.key === "ArrowRight" && nextId) router.replace(`/ingresso/${encodeURIComponent(nextId)}`);
+      if (e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key === "ArrowLeft" && prevId) router.replace(ticketHref(prevId));
+      if (e.key === "ArrowRight" && nextId) router.replace(ticketHref(nextId));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -100,37 +130,29 @@ export function TicketView({ ticketId }: { ticketId: string }) {
       shake(codeRef.current);
     }
   };
+  const retry = () => setRevision((n) => n + 1);
 
   if (state.status !== "ready") {
     return (
       <SiteShell backHref="/perfil" backLabel="Voltar" width="narrow">
-        {state.status === "loading" && (
-          <div className={styles.skeleton} aria-busy="true" aria-label="Carregando ingresso">
+        {state.status === "loading" ? (
+          <div className={styles.skeleton} role="status" aria-busy="true" aria-label="Carregando ingresso">
             <span className={styles.skelHero} />
             <span className={styles.skelQr} />
           </div>
-        )}
-        {state.status !== "loading" && (
-          <div className={styles.statePanel} role={state.status === "error" ? "alert" : undefined}>
-            <span className={styles.stateIcon}>
-              <AlertCircleIcon width={22} height={22} />
-            </span>
+        ) : (
+          <div className={styles.statePanel} role="alert">
+            <span className={styles.stateIcon}><AlertCircleIcon width={22} height={22} /></span>
             <h1 className={styles.stateTitle}>
-              {state.status === "missing"
-                ? "Ingresso não encontrado"
-                : state.status === "unavailable"
-                  ? "Ingresso ainda indisponível"
-                  : "Não deu para abrir o ingresso"}
+              {state.status === "missing" ? "Ingresso não encontrado" : "Não deu para abrir o ingresso"}
             </h1>
             <p className={styles.stateText}>{state.message}</p>
             {state.status === "error" ? (
-              <button ref={retryRef} type="button" className={styles.primaryBtn} onClick={() => void load()}>
+              <button ref={retryRef} type="button" className={styles.primaryBtn} onClick={retry}>
                 Tentar de novo
               </button>
             ) : (
-              <Link href="/perfil" className={styles.primaryBtn}>
-                Ver meus ingressos
-              </Link>
+              <Link href="/perfil" replace className={styles.primaryBtn}>Ver meus ingressos</Link>
             )}
           </div>
         )}
@@ -140,52 +162,50 @@ export function TicketView({ ticketId }: { ticketId: string }) {
 
   const { event, ticket, isExample } = state.data;
   const schedule = formatEventSchedule(event.startsAt, event.endsAt);
-  const voided = ticket.status === "cancelled" || ticket.status === "refunded";
+  const warning = eventWarning(event.status);
+  const eligible = canShowQr(event, ticket);
+  const { qr, qrError } = state;
+  const { shortCode } = ticket;
 
   return (
     <SiteShell backHref="/perfil" backLabel="Voltar" width="narrow">
-      <h1 className={styles.srOnly}>
-        Ingresso {ticket.ticketName} — {event.name}
-      </h1>
-
-      <article
-        className={[styles.ticket, ticket.status !== "valid" ? styles.ticketOff : ""].join(" ")}
-        aria-label={`Ingresso ${ticket.ticketName}, ${event.name}`}
-      >
+      <article className={styles.ticket}>
         <header className={styles.hero}>
           {event.coverUrl && <img src={event.coverUrl} alt="" className={styles.cover} />}
           <div className={styles.heroText}>
-            <div className={styles.heroTags}>
-              {isExample && <span className={styles.tag}>Exemplo</span>}
-              {event.ageRating && <span className={styles.tag}>{event.ageRating}</span>}
-            </div>
-            <p className={styles.eventName}>{event.name}</p>
+            {(isExample || event.ageRating) && (
+              <div className={styles.heroTags}>
+                {isExample && <span className={styles.tag}>Exemplo</span>}
+                {event.ageRating && <span className={styles.tag}>{event.ageRating}</span>}
+              </div>
+            )}
+            <h1 className={styles.eventName}>{event.name}</h1>
           </div>
         </header>
 
         <dl className={styles.facts}>
-          <div>
+          <div className={!ticket.batchLabel && !ticket.deadline ? styles.factWide : undefined}>
             <dt>Ingresso</dt>
             <dd className={styles.withBand}>
-              <img
-                src={`/assets/ingressos/ingresso-${ticket.color ?? "azul"}.svg`}
-                alt=""
-                width={22}
-                height={22}
-              />
+              {ticket.color && (
+                <img src={`/assets/ingressos/ingresso-${ticket.color}.svg`} alt="" width={22} height={22} />
+              )}
               {ticket.ticketName}
             </dd>
           </div>
-          <div>
-            <dt>Lote</dt>
-            <dd>{ticket.batchLabel}</dd>
-          </div>
+          {ticket.batchLabel && <div><dt>Lote</dt><dd>{ticket.batchLabel}</dd></div>}
+          {ticket.deadline && (
+            <div>
+              <dt>Entrada até</dt>
+              <dd><time dateTime={ticket.deadline}>{formatEventSchedule(ticket.deadline).short}</time></dd>
+            </div>
+          )}
           <div>
             <dt>Data</dt>
             <dd>{schedule.day}</dd>
           </div>
           <div>
-            <dt>Horário</dt>
+            <dt>Horário de Brasília</dt>
             <dd>{schedule.time}</dd>
           </div>
           <div className={styles.factWide}>
@@ -195,8 +215,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
               <span className={styles.address}>{event.venueAddress}</span>
               {event.mapsUrl && (
                 <a href={event.mapsUrl} target="_blank" rel="noopener noreferrer" className={styles.mapsLink}>
-                  Como chegar
-                  <ArrowUpRightIcon />
+                  Como chegar <ArrowUpRightIcon />
                 </a>
               )}
             </dd>
@@ -205,67 +224,73 @@ export function TicketView({ ticketId }: { ticketId: string }) {
 
         <div className={styles.perforation} aria-hidden="true" />
 
-        <div className={styles.stub}>
-          {voided ? (
+        <div className={styles.stub} aria-live="polite">
+          {!eligible ? (
             <div className={styles.voided}>
+              {warning && <p className={styles.eventWarning}>{warning}</p>}
               <p className={styles.voidedTitle}>
-                {ticket.status === "cancelled" ? "Ingresso cancelado" : "Ingresso reembolsado"}
+                {ticket.status !== "valid" ? ticketLabels[ticket.status]
+                  : event.status === "finished" ? "Evento encerrado" : "Entrada indisponível"}
               </p>
-              <p className={styles.voidedText}>Este ingresso não vale mais para entrada.</p>
+              <p className={styles.voidedText}>
+                {ticket.status === "used" && ticket.usedAt
+                  ? `Entrada em ${formatDateShort(ticket.usedAt)} às ${formatTime(ticket.usedAt)} (Brasília)`
+                  : "Este ingresso não permite a entrada."}
+              </p>
             </div>
           ) : (
             <>
-              <div className={styles.qrPlate}>
-                {qr ? (
-                  <img src={qr} alt="QR Code de entrada" className={styles.qr} width={280} height={280} />
-                ) : (
-                  <span className={styles.qrLoading} aria-label="Gerando QR Code" />
-                )}
-                {ticket.status === "used" && (
-                  <span className={styles.usedStamp}>
-                    Usado{ticket.usedAt ? ` às ${formatTime(ticket.usedAt)}` : ""}
-                  </span>
-                )}
-              </div>
-              {isExample && (
-                <p className={styles.exampleNote}>Exemplo — este QR Code não vale para entrada.</p>
+              {ticket.status === "refund_requested" && (
+                <p className={styles.refund}>Estorno solicitado. Aguardando decisão.</p>
               )}
-              <button
-                ref={codeRef}
-                type="button"
-                className={styles.code}
-                onClick={() => void copyCode(ticket.shortCode)}
-                aria-label={`Código do ingresso ${ticket.shortCode}. Copiar`}
-              >
-                {ticket.shortCode}
-                {copied ? <CheckIcon width={14} height={14} /> : <CopyIcon width={14} height={14} />}
-              </button>
+              {qrError ? (
+                <div className={styles.qrError} role="alert">
+                  <p>{qrError}</p>
+                  <button ref={retryRef} type="button" className={styles.primaryBtn} onClick={retry}>
+                    Tentar de novo
+                  </button>
+                </div>
+              ) : (
+                <div className={styles.qrPlate}>
+                  {qr ? (
+                    <img src={qr} alt="QR Code de entrada" className={styles.qr} width={280} height={280} />
+                  ) : (
+                    <span className={styles.qrLoading} role="status" aria-label="Carregando QR Code" />
+                  )}
+                </div>
+              )}
+              {isExample && <p className={styles.exampleNote}>Exemplo — este QR Code não vale para entrada.</p>}
+              {shortCode && (
+                <button ref={codeRef} type="button" className={styles.code}
+                  onClick={() => void copyCode(shortCode)} aria-label={`Copiar código ${shortCode}`}>
+                  {shortCode}
+                  {copied ? <CheckIcon width={14} height={14} /> : <CopyIcon width={14} height={14} />}
+                </button>
+              )}
             </>
           )}
 
-          <div className={styles.holder}>
-            <span className={styles.holderName}>{ticket.holderName}</span>
-            {ticket.holderCpfMasked && (
-              <span className={styles.holderCpf}>CPF {ticket.holderCpfMasked}</span>
-            )}
-          </div>
+          {ticket.holderName && (
+            <div className={styles.holder}>
+              <span className={styles.holderName}>{ticket.holderName}</span>
+              {ticket.holderCpfMasked && <span className={styles.holderCpf}>CPF {ticket.holderCpfMasked}</span>}
+            </div>
+          )}
         </div>
       </article>
 
       {siblings.length > 1 && (
         <nav className={styles.pager} aria-label="Outros ingressos deste evento">
           {prevId ? (
-            <Link href={`/ingresso/${encodeURIComponent(prevId)}`} replace className={styles.pagerBtn} aria-label="Ingresso anterior">
+            <Link href={ticketHref(prevId)} replace className={styles.pagerBtn} aria-label="Ingresso anterior">
               <ArrowLeftIcon width={16} height={16} />
             </Link>
           ) : (
             <span className={styles.pagerBtn} aria-hidden="true" data-off />
           )}
-          <span className={styles.pagerLabel}>
-            Ingresso {index + 1} de {siblings.length}
-          </span>
+          <span className={styles.pagerLabel}>Ingresso {index + 1} de {siblings.length}</span>
           {nextId ? (
-            <Link href={`/ingresso/${encodeURIComponent(nextId)}`} replace className={styles.pagerBtn} aria-label="Próximo ingresso">
+            <Link href={ticketHref(nextId)} replace className={styles.pagerBtn} aria-label="Próximo ingresso">
               <ChevronRightIcon width={16} height={16} />
             </Link>
           ) : (
@@ -274,11 +299,8 @@ export function TicketView({ ticketId }: { ticketId: string }) {
         </nav>
       )}
 
-      {ticket.entryNotes && ticket.status === "valid" && (
-        <p className={styles.notes}>{ticket.entryNotes}</p>
-      )}
-
-      <p className={styles.order}>Pedido {ticket.orderId.toUpperCase()}</p>
+      {eligible && ticket.entryNotes && <p className={styles.notes}>{ticket.entryNotes}</p>}
+      {ticket.orderId && <p className={styles.order}>Pedido {ticket.orderId.toUpperCase()}</p>}
     </SiteShell>
   );
 }

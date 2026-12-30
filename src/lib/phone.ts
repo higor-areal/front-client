@@ -32,11 +32,11 @@ export function isValidBrWhatsApp(raw: string): boolean {
 
 /**
  * Canonicalizes a Brazilian mobile number to 11 national digits (DDD + 9 + 8 digits).
- * When a user omits the leading 9 (10 digits), inserts it after the 2-digit DDD.
+ * A mesma regra da API mantém os fixos (prefixos 2 a 5) sem alteração.
  */
 function canonicalBrMobileDigits(raw: string): string {
   const digits = normalizeBrNationalDigits(raw);
-  if (digits.length === 10) {
+  if (digits.length === 10 && /^[6-9]$/.test(digits[2])) {
     return `${digits.slice(0, 2)}9${digits.slice(2)}`;
   }
   return digits;

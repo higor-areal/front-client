@@ -12,5 +12,5 @@ export default async function IngressoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <TicketView ticketId={decodeURIComponent(id)} />;
+  return <TicketView key={id} ticketId={id} />;
 }

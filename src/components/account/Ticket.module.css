@@ -1,12 +1,3 @@
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* ---------- The pass ---------- */
 
 .ticket {
@@ -17,24 +8,13 @@
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
   overflow: hidden;
-  animation: passIn 620ms var(--ease-out-expo) both;
-}
-
-@keyframes passIn {
-  from {
-    opacity: 0;
-    transform: translateY(18px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  overflow-wrap: anywhere;
 }
 
 .hero {
   position: relative;
   isolation: isolate;
-  min-height: 150px;
+  min-height: 0;
   display: flex;
   align-items: flex-end;
 }
@@ -49,7 +29,11 @@
   object-position: center 35%;
 }
 
-.hero::after {
+.hero:has(.cover) {
+  min-height: 126px;
+}
+
+.hero:has(.cover)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -57,13 +41,18 @@
   background: linear-gradient(
     180deg,
     rgba(18, 18, 21, 0.15) 0%,
-    rgba(18, 18, 21, 0.6) 45%,
+    rgba(18, 18, 21, 0.82) 45%,
     var(--bg-surface) 100%
   );
 }
 
 .heroText {
-  padding: 40px 20px 4px;
+  min-width: 0;
+  padding: 20px 20px 4px;
+}
+
+.cover + .heroText {
+  padding-top: 44px;
 }
 
 .heroTags {
@@ -89,16 +78,16 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
-  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5);
+  text-shadow: var(--shadow-xs);
 }
 
 /* Facts grid */
 
 .facts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px 20px;
-  padding: 18px 20px 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 16px 20px 12px;
 }
 
 .facts dt {
@@ -181,14 +170,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 18px 20px 24px;
+  padding: 12px 20px 20px;
 }
 
 .qrPlate {
   position: relative;
   width: min(100%, 280px);
   aspect-ratio: 1;
-  padding: 12px;
+  overflow: hidden;
   border-radius: var(--radius-xl);
   background-color: #ffffff;
 }
@@ -210,18 +199,24 @@
   animation: shimmer 1.2s linear infinite;
 }
 
-.usedStamp {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-xl);
-  background-color: rgba(255, 255, 255, 0.82);
-  color: var(--accent-ink);
-  font-size: 1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.qrError {
+  padding: 16px 0;
+  text-align: center;
+  font-size: var(--fs-body);
+  width: 100%;
+}
+
+.qrError .primaryBtn {
+  margin-top: 16px;
+  padding: 0 24px;
+}
+
+.eventWarning,
+.refund {
+  color: var(--state-warning);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  margin-bottom: 12px;
 }
 
 .exampleNote {
@@ -298,11 +293,6 @@
   color: var(--ink-secondary);
 }
 
-.ticketOff .facts,
-.ticketOff .hero {
-  opacity: 0.6;
-}
-
 /* ---------- Below the pass ---------- */
 
 .pager {
@@ -344,6 +334,8 @@
 }
 
 .notes {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
   margin-top: 16px;
   padding: 12px 14px;
   border-radius: var(--radius-lg);

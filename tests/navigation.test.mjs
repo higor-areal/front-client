@@ -5,11 +5,14 @@ import { describe, it, afterEach } from "node:test";
 import { navigateBack } from "../src/lib/navigation.ts";
 import {
   clearAuthDone,
+  clearSignupGreeting,
   consumePostAuthReturn,
   hasAuthDone,
   markAuthDone,
   readLastEventPath,
+  readSignupGreeting,
   saveLastEventPath,
+  saveSignupGreeting,
 } from "../src/lib/auth-flow.ts";
 
 const originalWindow = globalThis.window;
@@ -85,6 +88,34 @@ function installFakeWindow({
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+describe("Saudação do convite", () => {
+  it("guarda só o primeiro nome na aba do cadastro e o apaga ao sair", () => {
+    const { fakeWindow } = installFakeWindow();
+    saveSignupGreeting("cliente-a", "  Ana   Paula Santos  ");
+    assert.equal(readSignupGreeting("cliente-a"), "Ana");
+    assert.doesNotMatch(fakeWindow.sessionStorage.getItem("il_signup_greeting_v1"), /Paula|Santos/);
+    clearSignupGreeting();
+    assert.equal(readSignupGreeting("cliente-a"), undefined);
+  });
+
+  it("descarta o nome ao identificar outra conta", () => {
+    installFakeWindow();
+    saveSignupGreeting("cliente-a", "Ana Santos");
+    assert.equal(readSignupGreeting("cliente-b"), undefined);
+    assert.equal(readSignupGreeting("cliente-a"), undefined);
+  });
+
+  it("permite abrir sem nome se o armazenamento estiver bloqueado", () => {
+    const { fakeWindow } = installFakeWindow();
+    Object.defineProperty(fakeWindow, "sessionStorage", {
+      get() { throw new Error("Armazenamento bloqueado"); },
+    });
+    saveSignupGreeting("cliente-a", "Ana Santos");
+    assert.equal(readSignupGreeting("cliente-a"), undefined);
+    clearSignupGreeting();
+  });
+});
 
 function walkSourceFiles(dir, out = []) {
   for (const entry of readdirSync(dir)) {

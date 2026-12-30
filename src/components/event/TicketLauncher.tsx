@@ -142,6 +142,7 @@ export function TicketLauncher({
   actionsSlotId,
 }: TicketLauncherProps) {
   const router = useRouter();
+  const catalogOnly = !isExample && isCheckoutPreview;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -195,7 +196,7 @@ export function TicketLauncher({
     setLoad({ status: "loading" });
     try {
       const loaded = tickets ?? (await getDemoTicketCatalog(slug)).batches;
-      const stored = readSelection(slug);
+      const stored = catalogOnly ? {} : readSelection(slug);
       const restored: Record<string, number> = {};
       for (const batch of loaded) {
         const qty = stored[batch.id];
@@ -216,7 +217,7 @@ export function TicketLauncher({
     } finally {
       loadingRef.current = false;
     }
-  }, [slug, tickets]);
+  }, [slug, tickets, catalogOnly]);
 
   const prefetch = useCallback(() => {
     if (load.status === "idle") void fetchCatalog();
@@ -232,6 +233,7 @@ export function TicketLauncher({
     setOpen(true);
     titleRef.current?.focus({ preventScroll: true });
     if (load.status === "idle" || load.status === "error") void fetchCatalog();
+    if (catalogOnly) return;
     // Warm up the exact next screen so "Continuar" switches instantly.
     if (isAuthLive) {
       const cached = getCachedSessionStatus();
@@ -248,7 +250,7 @@ export function TicketLauncher({
     } else {
       router.prefetch("/entrar");
     }
-  }, [load.status, fetchCatalog, router]);
+  }, [load.status, fetchCatalog, router, catalogOnly]);
 
   const finishClose = useCallback(() => {
     window.clearTimeout(closeTimer.current);
@@ -324,7 +326,7 @@ export function TicketLauncher({
       showToast("Escolha pelo menos 1 ingresso para continuar", "error");
       return;
     }
-    if (!isExample && isCheckoutPreview) {
+    if (catalogOnly) {
       shake(continueRef.current);
       showToast(SALES_NOT_OPEN_MESSAGE, "error");
       return;
@@ -424,7 +426,7 @@ export function TicketLauncher({
         onTouchStart={prefetch}
         aria-haspopup="dialog"
       >
-        Escolher ingressos
+        {catalogOnly ? "Consultar ingressos" : "Escolher ingressos"}
       </button>
     </>
   );
@@ -585,56 +587,58 @@ export function TicketLauncher({
                             </p>
                           )}
 
-                          <div className={styles.cardFoot}>
-                            <span className={styles.cardMeta}>
-                              {!batch.batchLabel ||
-                              /^lote\b/i.test(batch.batchLabel)
-                                ? batch.batchLabel
-                                : `Lote: ${batch.batchLabel}`}
-                            </span>
-
-                            {available ? (
-                              <div
-                                className={styles.stepper}
-                                role="group"
-                                aria-label={`Quantidade de ${label}`}
-                                data-stepper
-                              >
-                                <button
-                                  type="button"
-                                  className={[
-                                    styles.stepBtn,
-                                    qty === 0 ? styles.stepBtnIdle : "",
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" ")}
-                                  onClick={() => changeQty(batch, -1)}
-                                  aria-label={`Remover um ingresso ${label}`}
-                                >
-                                  <MinusIcon width={18} height={18} />
-                                </button>
-                                <output
-                                  className={styles.stepQty}
-                                  aria-live="polite"
-                                  data-qty
-                                >
-                                  {qty}
-                                </output>
-                                <button
-                                  type="button"
-                                  className={`${styles.stepBtn} ${styles.stepBtnAdd}`}
-                                  onClick={() => changeQty(batch, 1)}
-                                  aria-label={`Adicionar um ingresso ${label}`}
-                                >
-                                  <PlusIcon width={18} height={18} />
-                                </button>
-                              </div>
-                            ) : (
-                              <span className={styles.statusTag} data-status>
-                                {unavailableLabel(batch)}
+                          {(!catalogOnly || !available) && (
+                            <div className={styles.cardFoot}>
+                              <span className={styles.cardMeta}>
+                                {!batch.batchLabel ||
+                                /^lote\b/i.test(batch.batchLabel)
+                                  ? batch.batchLabel
+                                  : `Lote: ${batch.batchLabel}`}
                               </span>
-                            )}
-                          </div>
+
+                              {available ? (
+                                <div
+                                  className={styles.stepper}
+                                  role="group"
+                                  aria-label={`Quantidade de ${label}`}
+                                  data-stepper
+                                >
+                                  <button
+                                    type="button"
+                                    className={[
+                                      styles.stepBtn,
+                                      qty === 0 ? styles.stepBtnIdle : "",
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" ")}
+                                    onClick={() => changeQty(batch, -1)}
+                                    aria-label={`Remover um ingresso ${label}`}
+                                  >
+                                    <MinusIcon width={18} height={18} />
+                                  </button>
+                                  <output
+                                    className={styles.stepQty}
+                                    aria-live="polite"
+                                    data-qty
+                                  >
+                                    {qty}
+                                  </output>
+                                  <button
+                                    type="button"
+                                    className={`${styles.stepBtn} ${styles.stepBtnAdd}`}
+                                    onClick={() => changeQty(batch, 1)}
+                                    aria-label={`Adicionar um ingresso ${label}`}
+                                  >
+                                    <PlusIcon width={18} height={18} />
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className={styles.statusTag} data-status>
+                                  {unavailableLabel(batch)}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </li>
                       );
                     })}
@@ -648,42 +652,48 @@ export function TicketLauncher({
           </div>
 
           <footer className={styles.sheetFoot}>
-            <div className={styles.summary}>
-              <span className={styles.summaryCount}>
-                {summary.qty === 0
-                  ? "Nenhum ingresso"
-                  : summary.qty === 1
-                    ? "1 ingresso"
-                    : `${summary.qty} ingressos`}
-                <span className={styles.summaryNote}> · taxas inclusas</span>
-              </span>
-              <span className={styles.summaryTotal} data-total>
-                {formatBRL(summary.totalCents)}
-              </span>
-            </div>
-            <button
-              ref={continueRef}
-              type="button"
-              className={[
-                styles.continueBtn,
-                summary.qty === 0 ? styles.continueIdle : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => void handleContinue()}
-              aria-disabled={summary.qty === 0 || navigating}
-            >
-              {navigating ? (
-                <>
-                  <SpinnerIcon className={styles.spin} />
-                  {isAuthLive && sessionStatus === "authenticated"
-                    ? "Indo para o pagamento…"
-                    : "Continuando…"}
-                </>
-              ) : (
-                "Continuar"
-              )}
-            </button>
+            {catalogOnly ? (
+              <p className={styles.summaryCount}>{SALES_NOT_OPEN_MESSAGE}</p>
+            ) : (
+              <>
+                <div className={styles.summary}>
+                  <span className={styles.summaryCount}>
+                    {summary.qty === 0
+                      ? "Nenhum ingresso"
+                      : summary.qty === 1
+                        ? "1 ingresso"
+                        : `${summary.qty} ingressos`}
+                    <span className={styles.summaryNote}> · taxas inclusas</span>
+                  </span>
+                  <span className={styles.summaryTotal} data-total>
+                    {formatBRL(summary.totalCents)}
+                  </span>
+                </div>
+                <button
+                  ref={continueRef}
+                  type="button"
+                  className={[
+                    styles.continueBtn,
+                    summary.qty === 0 ? styles.continueIdle : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() => void handleContinue()}
+                  aria-disabled={summary.qty === 0 || navigating}
+                >
+                  {navigating ? (
+                    <>
+                      <SpinnerIcon className={styles.spin} />
+                      {isAuthLive && sessionStatus === "authenticated"
+                        ? "Indo para o pagamento…"
+                        : "Continuando…"}
+                    </>
+                  ) : (
+                    "Continuar"
+                  )}
+                </button>
+              </>
+            )}
           </footer>
         </div>
       </dialog>

@@ -7,6 +7,7 @@
  * includes "auth" (enabled by default).
  */
 import { apiBaseFor } from "@/lib/api-config";
+import { clearSignupGreeting, readSignupGreeting, saveSignupGreeting } from "@/lib/auth-flow";
 import { toE164Br } from "@/lib/phone";
 
 const API_BASE_URL = apiBaseFor("auth");
@@ -20,10 +21,20 @@ const SESSION_CACHE_TTL_MS = 60_000;
 
 let cachedSessionStatus: SessionStatus = "unknown";
 let cachedSessionAt = 0;
+let firstName: string | undefined;
+
+export function getSessionFirstName(): string | undefined {
+  return cachedSessionStatus === "authenticated" ? firstName : undefined;
+}
+
 let sessionProbeInFlight: Promise<boolean> | null = null;
 const sessionListeners = new Set<(status: SessionStatus) => void>();
 
 function updateSessionCache(status: SessionStatus): void {
+  if (status === "unauthenticated") {
+    firstName = undefined;
+    clearSignupGreeting();
+  }
   cachedSessionStatus = status;
   cachedSessionAt = status === "unknown" ? 0 : Date.now();
   for (const listener of sessionListeners) {
@@ -139,6 +150,15 @@ const ERROR_MESSAGES: Record<string, string> = {
   login_failed: "Não foi possível entrar agora. Tente de novo.",
   session_unavailable:
     "Não foi possível verificar sua sessão agora. Tente de novo em instantes.",
+  invalid_ticket_id: "Confira o link ou escolha um ingresso na sua conta.",
+  ticket_not_found: "Não encontramos este ingresso na sua conta.",
+  tickets_failed: "Não foi possível consultar seus ingressos. Tente de novo.",
+  tickets_unavailable: "Seus ingressos estão indisponíveis no momento. Tente de novo.",
+  ticket_qr_unavailable: "O QR Code está indisponível no momento.",
+  ticket_qr_not_found: "Este ingresso está sem QR Code.",
+  invalid_cursor: "A lista mudou. Carregue seus ingressos de novo.",
+  guest_notices_unavailable: "Não foi possível consultar seus convites agora.",
+  guest_notice_not_found: "Este convite já não está disponível.",
   pin_reset_challenge_unavailable:
     "Não foi possível enviar o código agora. Tente de novo em instantes.",
   pin_reset_unavailable:
@@ -178,9 +198,13 @@ function messageFor(code: string, status: number, retryAfter?: number): string {
   return ERROR_MESSAGES.unavailable;
 }
 
-async function callApi<T>(
+export async function callApi<T>(
   path: string,
-  init: { method?: "GET" | "POST" | "DELETE"; body?: Record<string, unknown> } = {},
+  init: {
+    method?: "GET" | "POST" | "PUT" | "DELETE";
+    body?: Record<string, unknown>;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<T> {
   if (!API_BASE_URL) {
     throw new AuthApiError(ERROR_MESSAGES.disabled, "disabled", 503);
@@ -194,6 +218,7 @@ async function callApi<T>(
       body: init.body ? JSON.stringify(init.body) : undefined,
       credentials: "include",
       cache: "no-store",
+      signal: init.signal,
     });
   } catch {
     throw new AuthApiError(
@@ -220,6 +245,13 @@ async function callApi<T>(
             ? "too_many_attempts"
             : "unavailable";
     const retryAfter = parseRetryAfter(res.headers.get("retry-after"));
+    if (code === "invalid_session" && path !== "/customers/sessions/current") {
+      updateSessionCache("unauthenticated");
+    }
+    const requestId = res.headers.get("x-request-id");
+    if (requestId && res.status >= 500) {
+      console.error("Falha na API do cliente", res.status, code, requestId);
+    }
     throw new AuthApiError(messageFor(code, res.status, retryAfter), code, res.status, retryAfter);
   }
 
@@ -325,6 +357,7 @@ export async function authLogin(contact: string, pin: string): Promise<void> {
       body: { phone: phoneOf(contact), pin },
     });
     markKnownDevicePhone(contact);
+    firstName = undefined;
     updateSessionCache("authenticated");
   } catch (err) {
     if (err instanceof AuthApiError && err.code === "device_not_recognized") {
@@ -363,10 +396,12 @@ export async function authSignup(p: {
     session = false;
   }
 
-  return {
-    customerId: typeof data?.customer_id === "string" ? data.customer_id : "",
-    session,
-  };
+  const customerId = typeof data?.customer_id === "string" ? data.customer_id : "";
+  if (session && customerId) {
+    saveSignupGreeting(customerId, p.name);
+    firstName = readSignupGreeting(customerId);
+  }
+  return { customerId, session };
 }
 
 export async function authResetPin(p: {
@@ -407,6 +442,7 @@ export async function authMe(): Promise<{ customerId: string }> {
       updateSessionCache("unauthenticated");
       throw new AuthApiError(ERROR_MESSAGES.invalid_session, "invalid_session", 401);
     }
+    firstName = readSignupGreeting(data.customer_id);
     updateSessionCache("authenticated");
     return { customerId: data.customer_id };
   } catch (err) {

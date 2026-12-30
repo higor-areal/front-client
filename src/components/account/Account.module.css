@@ -59,7 +59,7 @@
 }
 
 .logoutBtn {
-  height: 38px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -123,7 +123,7 @@
 }
 
 .segment {
-  height: 38px;
+  min-height: 44px;
   border: none;
   border-radius: var(--radius-md);
   background: none;
@@ -159,24 +159,29 @@
   border-radius: var(--radius-xl);
   background-color: var(--bg-surface);
   overflow: hidden;
-  animation: riseIn 420ms var(--ease-out-expo) both;
+  scroll-margin-top: 76px;
+  overflow-wrap: anywhere;
 }
 
-.groupPast {
-  opacity: 0.72;
+.groupHero:focus-visible {
+  outline-offset: -3px;
 }
 
 .groupHero {
   position: relative;
   isolation: isolate;
-  min-height: 120px;
+  min-height: 0;
   display: flex;
   align-items: flex-end;
   text-decoration: none;
   color: inherit;
 }
 
-.groupHero::after {
+.groupHero:has(.groupCover) {
+  min-height: 120px;
+}
+
+.groupHero:has(.groupCover)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -184,7 +189,7 @@
   background: linear-gradient(
     180deg,
     rgba(18, 18, 21, 0.1) 0%,
-    rgba(18, 18, 21, 0.66) 46%,
+    rgba(18, 18, 21, 0.86) 46%,
     var(--bg-surface) 100%
   );
 }
@@ -203,14 +208,19 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 36px 16px 12px;
+  min-width: 0;
+  padding: 16px 16px 12px;
+}
+
+.groupCover + .groupHeroText {
+  padding-top: 44px;
 }
 
 .groupName {
   font-size: var(--fs-section);
   font-weight: 700;
   line-height: 1.25;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+  text-shadow: var(--shadow-xs);
 }
 
 .groupMeta {
@@ -262,7 +272,8 @@
 .ticketName {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   font-size: var(--fs-body);
   font-weight: 600;
 }
@@ -277,19 +288,22 @@
 .ticketMeta {
   font-size: var(--fs-meta);
   color: var(--ink-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 
-.statusTag {
+.warning {
+  font-size: var(--fs-meta);
+  color: var(--state-warning);
+}
+
+.icon {
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--ink-secondary);
+  display: grid;
+  place-items: center;
   border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
 }
 
 .openQr {
@@ -340,30 +354,15 @@
   }
 }
 
-.notice,
 .errorBox {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 12px;
   align-items: start;
   padding: 16px;
   border-radius: var(--radius-xl);
   font-size: var(--fs-meta);
   line-height: 1.55;
-}
-
-.notice {
-  color: var(--ink-secondary);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.notice svg {
-  color: var(--ink-primary);
-  margin-top: 1px;
-}
-
-.errorBox {
   color: var(--state-error-ink);
   background-color: var(--state-error-bg);
   border: 1px solid var(--state-error-border);
@@ -378,7 +377,7 @@
   grid-column: 2;
   justify-self: start;
   margin-top: 8px;
-  height: 38px;
+  min-height: 44px;
   padding: 0 16px;
   border: none;
   border-radius: var(--radius-lg);
@@ -419,13 +418,56 @@
   }
 }
 
-@keyframes riseIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+.moreBtn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-hover);
+  border: 1px solid var(--border-default);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+
+.moreBtn:disabled {
+  color: var(--ink-muted);
+  cursor: progress;
+}
+
+.moreError {
+  font-size: var(--fs-meta);
+  color: var(--state-error-ink);
+}
+
+@media (hover: hover) {
+  .moreBtn:enabled:hover {
+    background-color: var(--bg-subtle);
+    border-color: var(--border-strong);
   }
-  to {
-    opacity: 1;
-    transform: none;
+
+  .retryBtn:hover {
+    background-color: var(--accent-hover);
+  }
+}
+
+@media (max-width: 370px) {
+  .head {
+    gap: 8px;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+  }
+
+  .title {
+    font-size: var(--fs-section);
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .ticketRow {
+    gap: 8px;
   }
 }

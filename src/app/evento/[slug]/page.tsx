@@ -8,6 +8,7 @@ import {
   StarIcon,
   StoreIcon,
 } from "@/components/Icons";
+import { GuestNotices } from "@/components/account/GuestNotices";
 import { EventDescription } from "@/components/event/EventDescription";
 import { EventProfileButton } from "@/components/event/EventProfileButton";
 import { TicketLauncher } from "@/components/event/TicketLauncher";
@@ -272,6 +273,13 @@ export default async function EventPage({ params }: { params: Params }) {
       <main className={styles.column}>
         {/* Desktop: sticky summary card. Below 1024px it is display: contents. */}
         <div className={styles.summary}>
+          <GuestNotices
+            currentEvent={{
+              slug: event.slug,
+              isExample: event.isExample,
+              coverUrl: event.coverUrl ?? event.coverMobileUrl,
+            }}
+          />
           {event.priceFromCents != null && (
             <div className={styles.priceRow}>
               <p className={styles.priceFrom}>

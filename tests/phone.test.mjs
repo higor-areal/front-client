@@ -20,6 +20,12 @@ describe("Brazilian WhatsApp phone normalization", () => {
     assert.equal(toE164Br("(55) 9123-4567"), "+5555991234567");
   });
 
+  it("distingue celulares sem o nono dígito dos fixos como na API", () => {
+    assert.equal(toE164Br("(92) 6123-4567"), "+5592961234567");
+    assert.equal(toE164Br("(92) 5123-4567"), "+559251234567");
+    assert.equal(toE164Br("(92) 2123-4567"), "+559221234567");
+  });
+
   it("rejects invalid lengths and 11-digit numbers not starting with 9", () => {
     assert.equal(isValidBrWhatsApp("123"), false);
     assert.equal(isValidBrWhatsApp("(11) 81234-5678"), false);

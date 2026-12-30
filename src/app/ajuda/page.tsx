@@ -38,11 +38,23 @@ export default function AjudaPage() {
             canto da página do evento. Cada ingresso tem o próprio QR Code de entrada.
           </p>
         </Faq>
+        <Faq q="Como funciona o convite de Lista free?">
+          <p>
+            Entre com o WhatsApp que recebeu o convite. Se precisar criar uma conta, use esse mesmo
+            número. Os ingressos gratuitos aparecem em <Link href="/perfil">Meus ingressos</Link>.
+          </p>
+          <p>
+            Toque em <strong>Abrir convite</strong> para conferir a data e o prazo de entrada.
+            Em <strong>Ver ingressos</strong>, você encontra os ingressos do evento.
+            Se escolher <strong>Vou perder esse</strong> ou fechar o aviso, os ingressos continuam
+            na sua conta. Se o prazo mudar, você poderá receber um novo aviso.
+          </p>
+        </Faq>
         <Faq q="Como entro no evento?">
           <p>
-            Abra o ingresso e mostre o QR Code na entrada. Comprou mais de um? Cada pessoa
-            entra com um QR Code diferente: passe de um ingresso para o outro pelas setas
-            abaixo do ingresso.
+            Com internet, abra o ingresso e mostre o QR Code na entrada. Cada pessoa entra com
+            um QR Code diferente. Para alternar entre os ingressos do mesmo evento, abra um deles
+            pelo perfil e use as setas abaixo do ingresso.
           </p>
           <p>
             As regras de acesso de cada evento (documento, idade, meia-entrada) ficam na
