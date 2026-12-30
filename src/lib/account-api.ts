@@ -289,10 +289,15 @@ export async function listGuestNotices(signal: AbortSignal): Promise<GuestNotice
   if (isAccountPreview) {
     const event = exampleEvent(SEED.eventSlug);
     if (!event || exampleSeen || readPurchases().length) return [];
+    let quantity = 1;
+    if (typeof window !== "undefined") {
+      const q = Number(new URLSearchParams(window.location.search).get("qtd"));
+      if (Number.isInteger(q) && q >= 1 && q <= 10) quantity = q;
+    }
     return [{
       guest_invite_id: "convite-exemplo",
       promoter_name: "Coletivo Horizonte",
-      quantity: 1,
+      quantity,
       entry_deadline_at: exampleDeadline(event.startsAt),
       event: {
         event_id: event.id, slug: event.slug, name: event.name,

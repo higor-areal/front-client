@@ -154,3 +154,9 @@ export function seenRequest(notice: GuestNotice) {
     body: { entry_deadline_at: notice.entry_deadline_at },
   };
 }
+
+/** Quantidade de ingressos exibidos saindo do envelope (até 5, mesmo para convites de 6 a 10). */
+export function visibleTicketCount(quantity: number): number {
+  if (!Number.isFinite(quantity) || quantity <= 1) return 1;
+  return Math.min(Math.floor(quantity), 5);
+}

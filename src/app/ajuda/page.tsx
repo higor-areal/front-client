@@ -44,8 +44,9 @@ export default function AjudaPage() {
             número. Os ingressos gratuitos aparecem em <Link href="/perfil">Meus ingressos</Link>.
           </p>
           <p>
-            Toque em <strong>Abrir convite</strong> para conferir a data e o prazo de entrada.
-            Em <strong>Ver ingressos</strong>, você encontra os ingressos do evento.
+            Assim que você entrar na conta, o convite aparece automaticamente na tela de{" "}
+            <Link href="/perfil">Meus ingressos</Link> com a data e o prazo de entrada.
+            Em <strong>Ver ingressos</strong>, você vai direto para os ingressos do evento.
             Se escolher <strong>Vou perder esse</strong> ou fechar o aviso, os ingressos continuam
             na sua conta. Se o prazo mudar, você poderá receber um novo aviso.
           </p>

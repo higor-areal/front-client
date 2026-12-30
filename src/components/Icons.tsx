@@ -382,6 +382,35 @@ export function HelpCircleIcon(props: IconProps) {
   );
 }
 
+export function MenuIcon(props: IconProps) {
+  return (
+    <StrokeIcon size={20} strokeWidth={1.9} {...props}>
+      <path d="M4 7h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17h16" />
+    </StrokeIcon>
+  );
+}
+
+export function FileTextIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5Z" />
+      <path d="M14 3.5V8.5h5" />
+      <path d="M9 13h6" />
+      <path d="M9 16.5h4" />
+    </StrokeIcon>
+  );
+}
+
+export function ShieldIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M12 3 5 6v6c0 4.8 3 8.1 7 9.5 4-1.4 7-4.7 7-9.5V6Z" />
+    </StrokeIcon>
+  );
+}
+
 export function VolumeIcon(props: IconProps) {
   return (
     <svg

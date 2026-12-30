@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import {
   canShowQr, eventWarning, groupTickets, mapTicket, seenRequest, ticketLabels, ticketQuery,
+  visibleTicketCount,
 } from "../src/lib/tickets.ts";
 
 const event = {
@@ -74,5 +77,32 @@ describe("Meus ingressos", () => {
       path: "/customers/guest-notices/ginv_1/seen",
       body: { entry_deadline_at: "2027-01-10T01:45:00.123456+00:00" },
     });
+  });
+
+  it("limita a visualização de ingressos no envelope entre 1 e 5 mesmo para convites de até 10", () => {
+    assert.equal(visibleTicketCount(0), 1);
+    assert.equal(visibleTicketCount(1), 1);
+    assert.equal(visibleTicketCount(2), 2);
+    assert.equal(visibleTicketCount(3), 3);
+    assert.equal(visibleTicketCount(4), 4);
+    assert.equal(visibleTicketCount(5), 5);
+    assert.equal(visibleTicketCount(6), 5);
+    assert.equal(visibleTicketCount(10), 5);
+  });
+
+  it("exibe o convite automaticamente apenas na tela de perfil e redireciona rotas de convite ao perfil", () => {
+    const root = path.resolve(import.meta.dirname, "..");
+    const eventPage = readFileSync(path.join(root, "src/app/evento/[slug]/page.tsx"), "utf8");
+    const guestNotices = readFileSync(path.join(root, "src/components/account/GuestNotices.tsx"), "utf8");
+    const accountView = readFileSync(path.join(root, "src/components/account/AccountView.tsx"), "utf8");
+    const invitePage = readFileSync(path.join(root, "src/app/convite/page.tsx"), "utf8");
+    const inviteSlugPage = readFileSync(path.join(root, "src/app/convite/[slug]/page.tsx"), "utf8");
+
+    assert.doesNotMatch(eventPage, /\bGuestNotices\b/);
+    assert.match(accountView, /<GuestNotices\b/);
+    assert.doesNotMatch(guestNotices, /Abrir convite/);
+    assert.match(guestNotices, /<InviteSheet\b/);
+    assert.match(invitePage, /redirect\("\/perfil\?origem=convite"\)/);
+    assert.match(inviteSlugPage, /redirect\("\/perfil\?origem=convite"\)/);
   });
 });

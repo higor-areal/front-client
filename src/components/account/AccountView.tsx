@@ -5,8 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircleIcon,
   ChevronRightIcon,
-  LogOutIcon,
-  SpinnerIcon,
   TicketIcon,
 } from "@/components/Icons";
 import { SiteShell } from "@/components/site/SiteShell";
@@ -24,8 +22,9 @@ import {
   canShowQr, eventWarning, ticketLabels,
   type EventTickets, type TicketPage, type TicketPeriod,
 } from "@/lib/tickets";
+import { AccountMenu } from "./AccountMenu";
 import { GuestNotices } from "./GuestNotices";
-import { readLastEventPath } from "@/lib/auth-flow";
+import { clearLastEventPath, readLastEventPath } from "@/lib/auth-flow";
 import { formatEventSchedule, formatDateShort, formatTime } from "@/lib/event-api";
 import { pop, shake } from "@/lib/feedback";
 import styles from "./Account.module.css";
@@ -48,12 +47,11 @@ function initials(name?: string) {
 
 export function AccountView() {
   const [me, setMe] = useState<Customer | null>(null);
-  const [backFallback, setBackFallback] = useState("/");
+  const [backEvent, setBackEvent] = useState<string | null>(null);
   const [tab, setTab] = useState<TicketPeriod>("upcoming");
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [leaving, setLeaving] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const logoutRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
 
   const request = useRef<AbortController | null>(null);
@@ -62,8 +60,14 @@ export function AccountView() {
 
   useEffect(() => {
     let active = true;
-    const lastEvent = readLastEventPath();
-    if (lastEvent) setBackFallback(lastEvent);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("origem") === "convite") {
+      clearLastEventPath();
+      window.history.replaceState(null, "", `/perfil${window.location.hash}`);
+    } else {
+      const lastEvent = readLastEventPath();
+      if (lastEvent) setBackEvent(lastEvent);
+    }
     function syncAnchor() {
       const target = /^#evento-([a-zA-Z0-9_-]{1,64})$/.exec(window.location.hash);
       searched.current.clear();
@@ -158,15 +162,38 @@ export function AccountView() {
     } catch (err) {
       setLeaving(false);
       setLogoutError(err instanceof Error ? err.message : "Não foi possível sair agora.");
-      shake(logoutRef.current);
     }
   };
 
   const phone = formatPhoneBr(me?.phone);
   const firstName = me?.name?.split(/\s+/)[0];
 
+  // Evita exibir o esqueleto do perfil antes de confirmar a sessão,
+  // direcionando quem chega deslogado direto ao login sem piscar a tela.
+  if (!me && !isAccountPreview && list.status === "loading") {
+    return null;
+  }
+
   return (
-    <SiteShell backHref={backFallback} backLabel="Voltar" skipAuthHistory>
+    <SiteShell
+      backHref={backEvent}
+      backLabel="Voltar"
+      skipAuthHistory
+      left={
+        <span className={styles.topBrand}>
+          <img src="/brand-icon.svg" alt="" width={22} height={22} />
+          <span>Ingresso Livre</span>
+        </span>
+      }
+      right={
+        <AccountMenu
+          customer={me}
+          leaving={leaving}
+          logoutError={logoutError}
+          onLogout={handleLogout}
+        />
+      }
+    >
       <header className={styles.head}>
         <span className={styles.avatar} aria-hidden="true">
           {initials(me?.name) ?? <TicketIcon width={18} height={18} />}
@@ -179,30 +206,11 @@ export function AccountView() {
           <p className={styles.headSub}>{me ? phone ?? "Conta conectada" : "\u00a0"}</p>
           {me?.cpfMasked && <p className={styles.headSub}>CPF {me.cpfMasked}</p>}
         </div>
-        <button
-          ref={logoutRef}
-          type="button"
-          className={styles.logoutBtn}
-          onClick={() => void handleLogout()}
-          disabled={!me || leaving}
-          aria-busy={leaving}
-        >
-          {leaving ? <SpinnerIcon className={styles.spin} /> : <LogOutIcon />}
-          Sair
-        </button>
       </header>
-
-      {logoutError && (
-        <p className={styles.inlineError} role="alert">
-          <AlertCircleIcon width={16} height={16} />
-          {logoutError}
-        </p>
-      )}
 
       {me && (
         <GuestNotices
           onView={viewInvitation}
-          groups={list.status === "ready" ? list.page.groups : undefined}
         />
       )}
 

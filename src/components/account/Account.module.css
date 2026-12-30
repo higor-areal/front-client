@@ -1,8 +1,18 @@
 /* ---------- Header ---------- */
 
+.topBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
 .head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
   padding: 12px 0 28px;
@@ -56,51 +66,6 @@
   color: var(--ink-secondary);
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-default);
-}
-
-.logoutBtn {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border-default);
-  background: none;
-  color: var(--ink-secondary);
-  font: inherit;
-  font-size: var(--fs-meta);
-  font-weight: 600;
-}
-
-.logoutBtn[aria-busy="true"] {
-  cursor: progress;
-}
-
-@media (hover: hover) {
-  .logoutBtn:not(:disabled):hover {
-    color: var(--ink-primary);
-    border-color: var(--border-strong);
-    background-color: var(--bg-hover);
-  }
-}
-
-.inlineError {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: -12px 0 20px;
-  padding: 10px 12px;
-  border-radius: var(--radius-lg);
-  font-size: var(--fs-meta);
-  color: var(--state-error-ink);
-  background-color: var(--state-error-bg);
-  border: 1px solid var(--state-error-border);
-}
-
-.inlineError svg {
-  flex-shrink: 0;
-  color: var(--state-error);
 }
 
 /* ---------- Tabs ---------- */
@@ -406,16 +371,6 @@
   font-size: var(--fs-meta);
   line-height: 1.55;
   color: var(--ink-secondary);
-}
-
-.spin {
-  animation: spin 800ms linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .moreBtn {

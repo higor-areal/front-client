@@ -89,6 +89,15 @@ export function readLastEventPath(): string | undefined {
   }
 }
 
+export function clearLastEventPath(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(LAST_EVENT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function markAuthDone(originHref?: string): void {
   if (typeof window === "undefined") return;
   try {

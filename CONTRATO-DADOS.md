@@ -124,7 +124,7 @@ O QR exige conexão na abertura. Descartar a imagem ao sair e consultar novament
 
 `GET /customers/guest-notices` retorna até 50 registros em `items`, do evento mais próximo ao mais distante. Ler a lista mantém os avisos pendentes. Cada item traz `guest_invite_id`, `promoter_name` (quem convidou), `quantity`, `entry_deadline_at` e `event` com identificação, slug, nome e horários.
 
-No evento e no perfil, mostrar um convite por vez. **Abrir convite** exibe o bilhete sem confirmar a leitura. Reutilizar a capa do evento ou dos ingressos, buscando no catálogo pelo slug se necessário. O convite funciona também sem foto. Nenhum aviso aparece na tela do QR. Falhas na consulta dos avisos não bloqueiam o acesso aos ingressos.
+Os avisos aparecem sempre na tela de perfil (`/perfil`), um convite por vez, abrindo o modal automaticamente assim que o cliente entra na conta, sem botão intermediário e sem confirmar a leitura ao listar. Links de convite (`/perfil`, `/convite` e `/convite/[slug]`) levam ao login quando não há sessão e retornam direto para `/perfil`. O modal apresenta os tickets em leque (até 5 visuais para convites de até 10) sem depender da foto do evento. Nenhum aviso aparece na página do evento nem na tela do QR. Falhas na consulta dos avisos não bloqueiam o acesso aos ingressos.
 
 Como a sessão só informa `customer_id`, a saudação pode usar o primeiro nome do cadastro na mesma aba, vinculado ao identificador da conta em `sessionStorage`. Descartá-lo ao sair ou ao identificar outra conta. Sem nome confirmado, usar “Parabéns!”. O campo `promoter_name` identifica quem enviou o convite.
 

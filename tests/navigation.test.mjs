@@ -5,6 +5,7 @@ import { describe, it, afterEach } from "node:test";
 import { navigateBack } from "../src/lib/navigation.ts";
 import {
   clearAuthDone,
+  clearLastEventPath,
   clearSignupGreeting,
   consumePostAuthReturn,
   hasAuthDone,
@@ -312,5 +313,20 @@ describe("post-auth return to event", () => {
     markAuthDone("//evil.test");
     assert.equal(consumePostAuthReturn(), undefined);
     clearAuthDone();
+
+    saveLastEventPath("/evento/festival-verao");
+    assert.equal(readLastEventPath(), "/evento/festival-verao");
+    clearLastEventPath();
+    assert.equal(readLastEventPath(), undefined);
+  });
+
+  it("only shows Back on /perfil and /entrar when coming from an event", () => {
+    const root = path.resolve(import.meta.dirname, "..");
+    const accountView = readFileSync(path.join(root, "src/components/account/AccountView.tsx"), "utf8");
+    const authShell = readFileSync(path.join(root, "src/components/AuthShell.tsx"), "utf8");
+
+    assert.match(accountView, /useState<string \| null>\(null\)/);
+    assert.doesNotMatch(authShell, /window\.history\.length\s*>\s*1/);
+    assert.match(authShell, /readLastEventPath\s*\(/);
   });
 });

@@ -41,10 +41,10 @@ export function AuthShell({
 }: AuthShellProps) {
   const router = useRouter();
   const safeRedirect = sanitizeRelativeRedirect(query.redirect);
-  const [hasHistory, setHasHistory] = useState(false);
+  const [lastEventPath, setLastEventPath] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    setHasHistory(window.history.length > 1);
+    setLastEventPath(readLastEventPath());
   }, []);
 
   const handleBack = () => {
@@ -56,11 +56,11 @@ export function AuthShell({
       backHref ??
       (eventContext?.ref
         ? `/evento/${encodeURIComponent(eventContext.ref)}`
-        : readLastEventPath() ?? safeRedirect);
+        : lastEventPath ?? safeRedirect);
     navigateBack(router, fallback);
   };
 
-  const showBack = Boolean(onBackClick || backHref || eventContext || hasHistory);
+  const showBack = Boolean(onBackClick || backHref || eventContext || lastEventPath);
 
   return (
     <div className={styles.page}>
