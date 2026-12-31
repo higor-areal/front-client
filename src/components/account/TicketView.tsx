@@ -44,7 +44,7 @@ async function encodeQrImage(ticketId: string, payload: string): Promise<string>
   return qrImageCache.load(ticketId, () =>
     QRCode.toDataURL(
       [{ mode: "byte", data: new TextEncoder().encode(payload) }],
-      { margin: 2, scale: 12, errorCorrectionLevel: "M", color: { dark: "#09090b", light: "#ffffff" } },
+      { margin: 2, scale: 8, errorCorrectionLevel: "M", color: { dark: "#09090b", light: "#ffffff" } },
     ),
   );
 }
@@ -110,6 +110,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0, initial.ids.indexOf(ticketId)));
   const [optionsOpen, setOptionsOpen] = useState(false);
 
+  const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
   const initializedIdRef = useRef(false);
@@ -129,7 +130,6 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   const optionsDialogRef = useRef<HTMLDialogElement>(null);
   const optionsCloseRef = useRef<HTMLButtonElement>(null);
   const optionsClosingRef = useRef(false);
-  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -293,23 +293,22 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   const activeId = ids[activeIndex] ?? ticketId;
   const activeSlide: SlideState = slides[activeId] ?? { status: "loading" };
 
-  // Carrega o ingresso ativo (cache de 10 min ou API) e já pré-carrega os vizinhos.
+  // Carrega o ingresso ativo e adia o pré-carregamento/URL para não travar a transição.
   useEffect(() => {
     void loadSlide(activeId);
-    const nextId = ids[activeIndex + 1];
-    if (nextId) {
-      void loadSlide(nextId, { silent: true });
-    }
-    const prevId = ids[activeIndex - 1];
-    if (prevId) {
-      void loadSlide(prevId, { silent: true });
-    }
-    if (typeof window !== "undefined" && activeId) {
-      const target = ticketHref(activeId);
-      if (window.location.pathname !== target) {
-        window.history.replaceState(null, "", target);
+    const timer = window.setTimeout(() => {
+      const nextId = ids[activeIndex + 1];
+      if (nextId) void loadSlide(nextId, { silent: true });
+      const prevId = ids[activeIndex - 1];
+      if (prevId) void loadSlide(prevId, { silent: true });
+      if (activeId) {
+        const target = ticketHref(activeId);
+        if (window.location.pathname !== target) {
+          window.history.replaceState(null, "", target);
+        }
       }
-    }
+    }, 360);
+    return () => window.clearTimeout(timer);
   }, [activeId, activeIndex, ids, loadSlide]);
 
   useEffect(() => {
@@ -319,7 +318,9 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   }, [activeSlide]);
 
   const goToIndex = useCallback((targetIndex: number) => {
-    setActiveIndex(Math.max(0, Math.min(ids.length - 1, targetIndex)));
+    const clamped = Math.max(0, Math.min(ids.length - 1, targetIndex));
+    trackRef.current?.style.setProperty("--active", String(clamped));
+    setActiveIndex(clamped);
   }, [ids.length]);
 
   useEffect(() => {
@@ -367,7 +368,8 @@ export function TicketView({ ticketId }: { ticketId: string }) {
       } catch {
         // Alguns navegadores móveis ignoram pointer capture em toques sintéticos.
       }
-      setDragging(true);
+      viewportRef.current?.classList.add(styles.viewportDragging);
+      trackRef.current?.classList.add(styles.trackDragging);
     }
 
     if (drag.axis !== "x") return;
@@ -383,7 +385,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
 
     const atStart = activeIndex === 0 && rawDx > 0;
     const atEnd = activeIndex === ids.length - 1 && rawDx < 0;
-    const resisted = atStart || atEnd ? rawDx * 0.26 : rawDx;
+    const resisted = atStart || atEnd ? rawDx * 0.24 : rawDx;
     drag.dx = rawDx;
     trackRef.current?.style.setProperty("--drag-x", `${resisted}px`);
   };
@@ -401,8 +403,6 @@ export function TicketView({ ticketId }: { ticketId: string }) {
       } catch {
         // Ignora se o navegador já liberou o ponteiro.
       }
-      trackRef.current?.style.setProperty("--drag-x", "0px");
-      setDragging(false);
 
       if (Math.abs(drag.dx) > 8) {
         suppressClickRef.current = true;
@@ -411,14 +411,29 @@ export function TicketView({ ticketId }: { ticketId: string }) {
         }, 0);
       }
 
+      let nextIndex = activeIndex;
       if (!cancelled) {
-        const swipeNext = drag.dx <= -44 || drag.vx <= -0.26;
-        const swipePrev = drag.dx >= 44 || drag.vx >= 0.26;
+        const swipeNext = drag.dx <= -40 || drag.vx <= -0.24;
+        const swipePrev = drag.dx >= 40 || drag.vx >= 0.24;
         if (swipeNext && activeIndex < ids.length - 1) {
-          goToIndex(activeIndex + 1);
+          nextIndex = activeIndex + 1;
         } else if (swipePrev && activeIndex > 0) {
-          goToIndex(activeIndex - 1);
+          nextIndex = activeIndex - 1;
         }
+      }
+
+      viewportRef.current?.classList.remove(styles.viewportDragging);
+      const track = trackRef.current;
+      if (track) {
+        // Reativa a transição exatamente a partir da posição onde o dedo soltou, sem salto.
+        track.classList.remove(styles.trackDragging);
+        void track.offsetWidth;
+        track.style.setProperty("--active", String(nextIndex));
+        track.style.setProperty("--drag-x", "0px");
+      }
+
+      if (nextIndex !== activeIndex) {
+        setActiveIndex(nextIndex);
       }
     }
   };
@@ -523,10 +538,10 @@ export function TicketView({ ticketId }: { ticketId: string }) {
         <main className={styles.main}>
           <div className={styles.carouselArea}>
             <div
+              ref={viewportRef}
               className={[
                 styles.viewport,
                 hasMultiple ? styles.viewportMulti : "",
-                dragging ? styles.viewportDragging : "",
               ].filter(Boolean).join(" ")}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
@@ -536,10 +551,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
             >
               <div
                 ref={trackRef}
-                className={[
-                  styles.track,
-                  dragging ? styles.trackDragging : "",
-                ].filter(Boolean).join(" ")}
+                className={styles.track}
                 style={{ "--active": activeIndex } as CSSProperties}
               >
                 {ids.map((id, i) => {
@@ -746,10 +758,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
                       role="tab"
                       aria-selected={isCurrent}
                       aria-label={`Ingresso ${i + 1} de ${ids.length}`}
-                      className={[
-                        styles.dotBtn,
-                        isCurrent ? styles.dotBtnActive : "",
-                      ].filter(Boolean).join(" ")}
+                      className={styles.dotBtn}
                       onClick={() => goToIndex(i)}
                     >
                       <span
