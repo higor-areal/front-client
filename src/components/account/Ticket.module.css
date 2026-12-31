@@ -582,19 +582,15 @@
   text-overflow: ellipsis;
 }
 
-/* ---------- Minimal pagination pill (no arrows, generous touch dots) ---------- */
+/* ---------- Minimal monochrome pagination dots (no pill container, no colors) ---------- */
 
 .pager {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin: -6px auto 0;
-  padding: 0 8px;
   max-width: 100%;
   height: 34px;
-  border-radius: 999px;
-  background-color: rgba(18, 18, 21, 0.88);
-  border: 1px solid var(--border-subtle);
 }
 
 .dotBtn {
@@ -620,25 +616,9 @@
     background-color 180ms ease-out;
 }
 
-.dotMarkUsed {
-  background-color: rgba(74, 222, 128, 0.52);
-}
-
-.dotMarkError {
-  background-color: rgba(248, 113, 113, 0.52);
-}
-
 .dotMarkActive {
   width: 16px;
   background-color: var(--accent-primary);
-}
-
-.dotMarkActive.dotMarkUsed {
-  background-color: var(--state-success);
-}
-
-.dotMarkActive.dotMarkError {
-  background-color: var(--state-error);
 }
 
 @media (hover: hover) {

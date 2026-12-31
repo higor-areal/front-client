@@ -745,11 +745,6 @@ export function TicketView({ ticketId }: { ticketId: string }) {
             {hasMultiple && (
               <div className={styles.pager} role="tablist" aria-label="Ingressos deste evento">
                 {ids.map((id, i) => {
-                  const s = slides[id];
-                  const t = s?.status === "ready" ? s.data.ticket : undefined;
-                  const e = s?.status === "ready" ? s.data.event : undefined;
-                  const isUsed = t?.status === "used";
-                  const isInvalid = Boolean(t && e && !canShowQr(e, t));
                   const isCurrent = i === activeIndex;
                   return (
                     <button
@@ -765,8 +760,6 @@ export function TicketView({ ticketId }: { ticketId: string }) {
                         className={[
                           styles.dotMark,
                           isCurrent ? styles.dotMarkActive : "",
-                          isUsed ? styles.dotMarkUsed : "",
-                          isInvalid && !isUsed ? styles.dotMarkError : "",
                         ].filter(Boolean).join(" ")}
                       />
                     </button>
