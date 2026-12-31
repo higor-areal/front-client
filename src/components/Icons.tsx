@@ -354,6 +354,14 @@ export function LockIcon(props: IconProps) {
   );
 }
 
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </StrokeIcon>
+  );
+}
+
 export function ChevronRightIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>
@@ -389,6 +397,23 @@ export function MenuIcon(props: IconProps) {
       <path d="M4 12h16" />
       <path d="M4 17h16" />
     </StrokeIcon>
+  );
+}
+
+export function MoreVerticalIcon(props: IconProps) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="12" cy="5.5" r="1.75" />
+      <circle cx="12" cy="12" r="1.75" />
+      <circle cx="12" cy="18.5" r="1.75" />
+    </svg>
   );
 }
 

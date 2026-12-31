@@ -111,7 +111,7 @@ O cancelamento do evento pode manter o ingresso como `valid`. Conferir também `
 
 `GET /customers/tickets/{ticket_id}/qr` retorna `{"qr":"ilq1..."}`. Consultar somente com evento `published` e ingresso elegível pela tabela. A tela codifica o texto recebido em modo byte com margem branca de quatro módulos. Não usar o identificador do ingresso como QR.
 
-O QR exige conexão na abertura. Descartar a imagem ao sair e consultar novamente ao voltar, sem persistir o conteúdo. Cada chamada pode gerar um texto diferente.
+O QR exige conexão na abertura e pode ficar em cache apenas em memória JS (por até 10 minutos, junto com o detalhe do ingresso e as listas do perfil), desaparecendo ao atualizar a página, ao sair ou em `401`, sem persistir o conteúdo em `localStorage`/`sessionStorage`. Cada chamada à API pode gerar um texto diferente.
 
 | Erro | Ação |
 |---|---|

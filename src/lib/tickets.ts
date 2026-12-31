@@ -132,6 +132,24 @@ export function canShowQr(event: TicketEvent, ticket: Ticket): boolean {
     (ticket.status === "valid" || ticket.status === "refund_requested");
 }
 
+export function isTicketValid(event: TicketEvent, ticket: Ticket, past = false): boolean {
+  return !past && canShowQr(event, ticket);
+}
+
+export function partitionTickets(
+  event: TicketEvent,
+  tickets: Ticket[],
+  past = false,
+): { valid: Ticket[]; invalid: Ticket[] } {
+  const valid: Ticket[] = [];
+  const invalid: Ticket[] = [];
+  for (const ticket of tickets) {
+    if (isTicketValid(event, ticket, past)) valid.push(ticket);
+    else invalid.push(ticket);
+  }
+  return { valid, invalid };
+}
+
 export const ticketLabels: Record<TicketStatus, string> = {
   valid: "Ingresso válido",
   refund_requested: "Estorno solicitado",

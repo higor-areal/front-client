@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
-  canShowQr, eventWarning, groupTickets, mapTicket, seenRequest, ticketLabels, ticketQuery,
-  visibleTicketCount,
+  canShowQr, eventWarning, groupTickets, isTicketValid, mapTicket, partitionTickets,
+  seenRequest, ticketLabels, ticketQuery, visibleTicketCount,
 } from "../src/lib/tickets.ts";
+import { MemoryTtlCache, TICKET_CACHE_TTL_MS } from "../src/lib/ticket-cache.ts";
 
 const event = {
   event_id: "event_1", slug: "festival", name: "Festival",
@@ -77,6 +78,57 @@ describe("Meus ingressos", () => {
       path: "/customers/guest-notices/ginv_1/seen",
       body: { entry_deadline_at: "2027-01-10T01:45:00.123456+00:00" },
     });
+  });
+
+  it("separa ingressos válidos e inválidos mantendo a ordem recebida", () => {
+    const validPaid = mapTicket(paid).ticket;
+    const validGuest = mapTicket(guest).ticket;
+    const usedGuest = mapTicket({ ...guest, ticket_id: "tkt_3", status: "used" }).ticket;
+    const cancelledGuest = mapTicket({ ...guest, ticket_id: "tkt_4", status: "cancelled" }).ticket;
+    const mappedEvent = mapTicket(paid).event;
+
+    const split = partitionTickets(mappedEvent, [usedGuest, validPaid, cancelledGuest, validGuest]);
+    assert.deepEqual(split.valid.map((t) => t.ticketId), ["tkt_1", "tkt_2"]);
+    assert.deepEqual(split.invalid.map((t) => t.ticketId), ["tkt_3", "tkt_4"]);
+    assert.equal(isTicketValid(mappedEvent, validPaid, false), true);
+    assert.equal(isTicketValid(mappedEvent, validPaid, true), false);
+    assert.equal(isTicketValid({ ...mappedEvent, status: "cancelled" }, validPaid, false), false);
+  });
+
+  it("mantém ingressos e QR em memória por 10 minutos, deduplica requisições e limpa ao invalidar", async () => {
+    assert.equal(TICKET_CACHE_TTL_MS, 10 * 60 * 1000);
+    const cache = new MemoryTtlCache(TICKET_CACHE_TTL_MS);
+    let calls = 0;
+
+    // Requisições concorrentes para o mesmo ingresso compartilham uma única chamada.
+    const [a, b] = await Promise.all([
+      cache.load("tkt_1", async () => {
+        calls += 1;
+        return "qr_1";
+      }, { now: 1000 }),
+      cache.load("tkt_1", async () => {
+        calls += 1;
+        return "qr_1_dup";
+      }, { now: 1000 }),
+    ]);
+    assert.equal(a, "qr_1");
+    assert.equal(b, "qr_1");
+    assert.equal(calls, 1);
+
+    // Dentro de 10 minutos, devolve do cache sem nova chamada.
+    assert.equal(cache.get("tkt_1", 1000 + 9 * 60 * 1000), "qr_1");
+
+    // Após 10 minutos, expira e permite nova consulta.
+    assert.equal(cache.get("tkt_1", 1000 + 10 * 60 * 1000 + 1), undefined);
+
+    // force: true ignora o cache e recarrega.
+    cache.set("tkt_2", "old", 5000);
+    const fresh = await cache.load("tkt_2", async () => "new", { force: true, now: 5100 });
+    assert.equal(fresh, "new");
+
+    // clear() descarta tudo (logout / 401).
+    cache.clear();
+    assert.equal(cache.get("tkt_2"), undefined);
   });
 
   it("limita a visualização de ingressos no envelope entre 1 e 5 mesmo para convites de até 10", () => {

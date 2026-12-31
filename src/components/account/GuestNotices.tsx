@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { listGuestNotices, loginIfExpired } from "@/lib/account-api";
+import { getCachedGuestNotices, listGuestNotices, loginIfExpired } from "@/lib/account-api";
 import type { GuestNotice } from "@/lib/tickets";
 import { InviteSheet } from "./InviteSheet";
 import styles from "./GuestNotices.module.css";
@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function GuestNotices({ onView }: Props) {
-  const [items, setItems] = useState<GuestNotice[]>([]);
+  const [items, setItems] = useState<GuestNotice[]>(() => getCachedGuestNotices() ?? []);
   const [active, setActive] = useState<GuestNotice | null>(null);
   const [paused, setPaused] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -22,7 +22,7 @@ export function GuestNotices({ onView }: Props) {
     const { signal } = controller;
     async function load() {
       try {
-        const notices = await listGuestNotices(signal);
+        const notices = await listGuestNotices(signal, { force: revision > 0 });
         if (!signal.aborted) setItems(notices);
       } catch (err) {
         if (signal.aborted) return;

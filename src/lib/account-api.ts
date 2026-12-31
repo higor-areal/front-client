@@ -6,6 +6,7 @@ import {
   type ApiTicket, type EventTickets, type GuestNotice, type Ticket,
   type TicketEvent, type TicketPage, type TicketPeriod,
 } from "@/lib/tickets";
+import { MemoryTtlCache } from "@/lib/ticket-cache";
 
 export const isAccountPreview = !isAuthLive;
 export const EXAMPLE_CUSTOMER = "Bia Exemplo";
@@ -26,9 +27,49 @@ export interface TicketDetail {
   isExample: boolean;
 }
 
+export interface CachedTicketView {
+  detail: TicketDetail;
+  qrPayload?: string;
+}
+
+const meCache = new MemoryTtlCache<Customer>();
+const ticketListCache = new MemoryTtlCache<TicketPage>();
+const guestNoticesCache = new MemoryTtlCache<GuestNotice[]>();
+const ticketCache = new MemoryTtlCache<TicketDetail>();
+const qrPayloadCache = new MemoryTtlCache<string>();
+export const qrImageCache = new MemoryTtlCache<string>();
+
+export function clearTicketCaches(): void {
+  meCache.clear();
+  ticketListCache.clear();
+  guestNoticesCache.clear();
+  ticketCache.clear();
+  qrPayloadCache.clear();
+  qrImageCache.clear();
+}
+
+export function getCachedMe(): Customer | undefined {
+  return meCache.get("me");
+}
+
+export function getCachedTicketList(period: TicketPeriod): TicketPage | undefined {
+  return ticketListCache.get(period);
+}
+
+export function getCachedGuestNotices(): GuestNotice[] | undefined {
+  return guestNoticesCache.get("notices");
+}
+
+export function invalidateTicketCache(ticketId: string): void {
+  ticketCache.delete(ticketId);
+  qrPayloadCache.delete(ticketId);
+  qrImageCache.delete(ticketId);
+}
+
 // Ao voltar da autenticação, a marca anterior não pode desviar o novo login.
 export function loginIfExpired(error: unknown, destination: string): boolean {
   if (!(error instanceof AuthApiError) || error.status !== 401) return false;
+  clearTicketCaches();
   clearAuthDone();
   window.location.replace(`/entrar?redirect=${encodeURIComponent(destination)}`);
   return true;
@@ -38,7 +79,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- Who am I ---------- */
 
-export async function getMe(): Promise<Customer> {
+async function fetchMe(): Promise<Customer> {
   if (isAccountPreview) {
     await wait(250);
     return {
@@ -53,13 +94,19 @@ export async function getMe(): Promise<Customer> {
   return { customerId, isExample: false };
 }
 
+export function getMe(options?: { force?: boolean }): Promise<Customer> {
+  return meCache.load("me", fetchMe, options);
+}
+
 export async function logout(): Promise<void> {
   if (isAccountPreview) {
+    clearTicketCaches();
     await wait(200);
     return;
   }
   await authLogout();
   selection = undefined;
+  clearTicketCaches();
   clearAuthDraft();
   clearAuthDone();
 }
@@ -112,6 +159,7 @@ export function recordExamplePurchase(purchase: StoredPurchase): void {
     const list = readPurchases().filter((p) => p.orderId !== purchase.orderId);
     list.unshift(purchase);
     window.localStorage.setItem(PURCHASES_KEY, JSON.stringify(list.slice(0, 20)));
+    ticketListCache.clear();
   } catch {
     // Storage unavailable: the purchase simply won't be listed.
   }
@@ -191,6 +239,23 @@ function exampleGroups(): EventTickets[] {
       deadline: exampleDeadline(seed.event.startsAt),
       entryNotes: "Apresente seu documento com foto na entrada.",
     });
+    seed.tickets.push(
+      {
+        ticketId: "tkt-exemplo-usado",
+        kind: "guest_list",
+        ticketName: "Lista free",
+        status: "used",
+        usedAt: new Date(Date.now() - 3_600_000).toISOString(),
+        deadline: exampleDeadline(seed.event.startsAt),
+      },
+      {
+        ticketId: "tkt-exemplo-expirado",
+        kind: "guest_list",
+        ticketName: "Lista free",
+        status: "expired",
+        deadline: exampleDeadline(seed.event.startsAt),
+      },
+    );
   }
   return [...groups.values()];
 }
@@ -204,7 +269,7 @@ function isPast(event: TicketEvent, now = Date.now()): boolean {
 
 /* ---------- Ingressos ---------- */
 
-export async function listMyTickets(
+async function fetchTicketPage(
   period: TicketPeriod,
   signal: AbortSignal,
   previous?: TicketPage,
@@ -228,10 +293,24 @@ export async function listMyTickets(
     return { groups: groupTickets(data.items, previous?.groups), nextCursor: data.next_cursor };
   } catch (error) {
     if (cursor && error instanceof AuthApiError && error.code === "invalid_cursor") {
-      return listMyTickets(period, signal);
+      return fetchTicketPage(period, signal);
     }
     throw error;
   }
+}
+
+export async function listMyTickets(
+  period: TicketPeriod,
+  signal: AbortSignal,
+  previous?: TicketPage,
+  options?: { force?: boolean },
+): Promise<TicketPage> {
+  if (previous) {
+    const page = await fetchTicketPage(period, signal, previous);
+    ticketListCache.set(period, page);
+    return page;
+  }
+  return ticketListCache.load(period, () => fetchTicketPage(period, signal), options);
 }
 
 // Só os IDs da seleção atual ficam em memória para as setas. Cada abertura
@@ -247,7 +326,7 @@ export function selectTicketGroup(group: EventTickets): void {
 
 const ticketPath = (id: string) => `/customers/tickets/${encodeURIComponent(id)}`;
 
-export async function getTicket(ticketId: string, signal: AbortSignal): Promise<TicketDetail> {
+async function fetchTicket(ticketId: string, signal?: AbortSignal): Promise<TicketDetail> {
   if (!isAccountPreview) {
     const data = await callApi<ApiTicket>(ticketPath(ticketId), { signal });
     const { event, ticket } = mapTicket(data);
@@ -255,7 +334,7 @@ export async function getTicket(ticketId: string, signal: AbortSignal): Promise<
       selection.siblings.some((s) => s.ticketId === ticketId) ? selection.siblings : [];
     return { event, ticket, siblings, isExample: false };
   }
-  await wait(250);
+  await wait(160);
   for (const group of exampleGroups()) {
     const ticket = group.tickets.find((t) => t.ticketId === ticketId);
     if (ticket) {
@@ -270,11 +349,35 @@ export async function getTicket(ticketId: string, signal: AbortSignal): Promise<
   throw new AuthApiError("Não encontramos este ingresso na sua conta.", "ticket_not_found", 404);
 }
 
-export async function getTicketQr(ticketId: string, signal: AbortSignal): Promise<string> {
+export function getCachedTicket(ticketId: string): TicketDetail | undefined {
+  return ticketCache.get(ticketId);
+}
+
+export function getCachedTicketQr(ticketId: string): string | undefined {
+  return qrPayloadCache.get(ticketId);
+}
+
+export function getTicket(
+  ticketId: string,
+  signal?: AbortSignal,
+  options?: { force?: boolean },
+): Promise<TicketDetail> {
+  return ticketCache.load(ticketId, () => fetchTicket(ticketId, signal), options);
+}
+
+async function fetchTicketQr(ticketId: string, signal?: AbortSignal): Promise<string> {
   if (isAccountPreview) return `INGRESSO-LIVRE-EXEMPLO-NAO-VALE-PARA-ENTRADA:${ticketId}`;
   const data = await callApi<{ qr: string }>(`${ticketPath(ticketId)}/qr`, { signal });
   if (!data?.qr || typeof data.qr !== "string") throw new Error("QR Code indisponível.");
   return data.qr;
+}
+
+export function getTicketQr(
+  ticketId: string,
+  signal?: AbortSignal,
+  options?: { force?: boolean },
+): Promise<string> {
+  return qrPayloadCache.load(ticketId, () => fetchTicketQr(ticketId, signal), options);
 }
 
 /* ---------- Avisos de Lista Free ---------- */
@@ -285,7 +388,7 @@ function exampleDeadline(start: string): string {
 
 let exampleSeen = false;
 
-export async function listGuestNotices(signal: AbortSignal): Promise<GuestNotice[]> {
+async function fetchGuestNotices(signal: AbortSignal): Promise<GuestNotice[]> {
   if (isAccountPreview) {
     const event = exampleEvent(SEED.eventSlug);
     if (!event || exampleSeen || readPurchases().length) return [];
@@ -309,13 +412,30 @@ export async function listGuestNotices(signal: AbortSignal): Promise<GuestNotice
   return data?.items ?? [];
 }
 
+export function listGuestNotices(
+  signal: AbortSignal,
+  options?: { force?: boolean },
+): Promise<GuestNotice[]> {
+  return guestNoticesCache.load("notices", () => fetchGuestNotices(signal), options);
+}
+
 export async function markGuestNoticeSeen(notice: GuestNotice): Promise<void> {
   if (isAccountPreview) {
     exampleSeen = true;
-    return;
+  } else {
+    const { path, body } = seenRequest(notice);
+    await callApi<void>(path, { method: "PUT", body, signal: AbortSignal.timeout(8000) });
   }
-  const { path, body } = seenRequest(notice);
-  await callApi<void>(path, { method: "PUT", body, signal: AbortSignal.timeout(8000) });
+  const cached = guestNoticesCache.get("notices");
+  if (cached) {
+    guestNoticesCache.set(
+      "notices",
+      cached.filter((n) =>
+        n.guest_invite_id !== notice.guest_invite_id ||
+        n.entry_deadline_at !== notice.entry_deadline_at,
+      ),
+    );
+  }
 }
 
 export function formatPhoneBr(e164?: string): string | undefined {
