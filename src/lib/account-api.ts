@@ -39,6 +39,12 @@ const ticketCache = new MemoryTtlCache<TicketDetail>();
 const qrPayloadCache = new MemoryTtlCache<string>();
 export const qrImageCache = new MemoryTtlCache<string>();
 
+const cacheClearListeners = new Set<() => void>();
+
+export function onClearAccountCaches(listener: () => void): void {
+  cacheClearListeners.add(listener);
+}
+
 export function clearTicketCaches(): void {
   meCache.clear();
   ticketListCache.clear();
@@ -46,6 +52,7 @@ export function clearTicketCaches(): void {
   ticketCache.clear();
   qrPayloadCache.clear();
   qrImageCache.clear();
+  for (const listener of cacheClearListeners) listener();
 }
 
 export function getCachedMe(): Customer | undefined {

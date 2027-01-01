@@ -327,6 +327,27 @@ export function CardIcon(props: IconProps) {
   );
 }
 
+export function ContactlessIcon(props: IconProps) {
+  return (
+    <StrokeIcon size={20} strokeWidth={1.9} {...props}>
+      <path d="M8.5 15.5a5 5 0 0 1 7 0" />
+      <path d="M5.75 12.75a9 9 0 0 1 12.5 0" />
+      <path d="M3 10a13 13 0 0 1 18 0" />
+      <circle cx="12" cy="18" r="1" fill="currentColor" stroke="none" />
+    </StrokeIcon>
+  );
+}
+
+export function ReceiptIcon(props: IconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M5 3.5h14v17l-2.3-1.6-2.35 1.6-2.35-1.6-2.35 1.6-2.35-1.6L5 20.5v-17Z" />
+      <path d="M8.5 8.5h7" />
+      <path d="M8.5 12.5h5" />
+    </StrokeIcon>
+  );
+}
+
 export function CopyIcon(props: IconProps) {
   return (
     <StrokeIcon {...props}>

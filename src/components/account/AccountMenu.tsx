@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertCircleIcon,
+  CardIcon,
   CloseIcon,
   FileTextIcon,
   HelpCircleIcon,
   LogOutIcon,
   MenuIcon,
+  ReceiptIcon,
   ShieldIcon,
   SpinnerIcon,
   TicketIcon,
@@ -19,12 +21,19 @@ import styles from "./AccountMenu.module.css";
 
 interface Props {
   customer: Customer | null;
+  activeSection?: "tickets" | "orders" | "cards";
   leaving: boolean;
   logoutError: string | null;
   onLogout: () => Promise<void>;
 }
 
-export function AccountMenu({ customer, leaving, logoutError, onLogout }: Props) {
+export function AccountMenu({
+  customer,
+  activeSection = "tickets",
+  leaving,
+  logoutError,
+  onLogout,
+}: Props) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -122,15 +131,58 @@ export function AccountMenu({ customer, leaving, logoutError, onLogout }: Props)
             )}
 
             <nav className={styles.nav} aria-label="Atalhos da conta">
-              <button
-                type="button"
-                className={`${styles.item} ${styles.itemActive}`}
-                aria-current="page"
-                onClick={() => void requestClose()}
-              >
-                <TicketIcon width={18} height={18} />
-                <span>Meus ingressos</span>
-              </button>
+              {activeSection === "tickets" ? (
+                <button
+                  type="button"
+                  className={`${styles.item} ${styles.itemActive}`}
+                  aria-current="page"
+                  onClick={() => void requestClose()}
+                >
+                  <TicketIcon width={18} height={18} />
+                  <span>Meus ingressos</span>
+                </button>
+              ) : (
+                <Link href="/perfil" className={styles.item} onClick={() => setOpen(false)}>
+                  <TicketIcon width={18} height={18} />
+                  <span>Meus ingressos</span>
+                </Link>
+              )}
+
+              {activeSection === "orders" ? (
+                <button
+                  type="button"
+                  className={`${styles.item} ${styles.itemActive}`}
+                  aria-current="page"
+                  onClick={() => void requestClose()}
+                >
+                  <ReceiptIcon width={18} height={18} />
+                  <span>Pedidos e atividades</span>
+                </button>
+              ) : (
+                <Link href="/perfil/pedidos" className={styles.item} onClick={() => setOpen(false)}>
+                  <ReceiptIcon width={18} height={18} />
+                  <span>Pedidos e atividades</span>
+                </Link>
+              )}
+
+              {activeSection === "cards" ? (
+                <button
+                  type="button"
+                  className={`${styles.item} ${styles.itemActive}`}
+                  aria-current="page"
+                  onClick={() => void requestClose()}
+                >
+                  <CardIcon width={18} height={18} />
+                  <span>Cartões</span>
+                </button>
+              ) : (
+                <Link href="/perfil/cartoes" className={styles.item} onClick={() => setOpen(false)}>
+                  <CardIcon width={18} height={18} />
+                  <span>Cartões</span>
+                </Link>
+              )}
+
+              <span className={styles.divider} aria-hidden="true" />
 
               <Link href="/ajuda" className={styles.item} onClick={() => setOpen(false)}>
                 <HelpCircleIcon width={18} height={18} />
