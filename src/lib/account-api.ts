@@ -2,7 +2,7 @@ import { clearAuthDone, clearAuthDraft } from "@/lib/auth-flow";
 import { authLogout, authMe, AuthApiError, callApi, isAuthLive } from "@/lib/customer-auth";
 import { getDemoEventDetails, type WristbandColor } from "@/lib/event-api";
 import {
-  groupTickets, mapTicket, seenRequest, ticketQuery,
+  groupTickets, mapTicket, resolveEventSiblings, seenRequest, ticketQuery,
   type ApiTicket, type EventTickets, type GuestNotice, type Ticket,
   type TicketEvent, type TicketPage, type TicketPeriod,
 } from "@/lib/tickets";
@@ -340,43 +340,58 @@ export function selectTicketGroup(group: EventTickets): void {
 
 const ticketPath = (id: string) => `/customers/tickets/${encodeURIComponent(id)}`;
 
+function withCurrentSiblings(detail: TicketDetail): TicketDetail {
+  const siblings = resolveEventSiblings(
+    detail.event.id,
+    detail.ticket.ticketId,
+    selection,
+    [
+      { page: ticketListCache.get("upcoming"), past: false },
+      { page: ticketListCache.get("past"), past: true },
+    ],
+    detail.siblings,
+  );
+  if (siblings === detail.siblings) return detail;
+  return { ...detail, siblings };
+}
+
 async function fetchTicket(ticketId: string, signal?: AbortSignal): Promise<TicketDetail> {
   if (!isAccountPreview) {
     const data = await callApi<ApiTicket>(ticketPath(ticketId), { signal });
     const { event, ticket } = mapTicket(data);
-    const siblings = selection?.eventId === event.id &&
-      selection.siblings.some((s) => s.ticketId === ticketId) ? selection.siblings : [];
-    return { event, ticket, siblings, isExample: false };
+    return withCurrentSiblings({ event, ticket, siblings: [], isExample: false });
   }
   await wait(160);
   for (const group of exampleGroups()) {
     const ticket = group.tickets.find((t) => t.ticketId === ticketId);
     if (ticket) {
-      return {
+      return withCurrentSiblings({
         event: group.event,
         ticket,
         siblings: group.tickets.map((t) => ({ ticketId: t.ticketId })),
         isExample: true,
-      };
+      });
     }
   }
   throw new AuthApiError("Não encontramos este ingresso na sua conta.", "ticket_not_found", 404);
 }
 
 export function getCachedTicket(ticketId: string): TicketDetail | undefined {
-  return ticketCache.get(ticketId);
+  const detail = ticketCache.get(ticketId);
+  return detail ? withCurrentSiblings(detail) : undefined;
 }
 
 export function getCachedTicketQr(ticketId: string): string | undefined {
   return qrPayloadCache.get(ticketId);
 }
 
-export function getTicket(
+export async function getTicket(
   ticketId: string,
   signal?: AbortSignal,
   options?: { force?: boolean },
 ): Promise<TicketDetail> {
-  return ticketCache.load(ticketId, () => fetchTicket(ticketId, signal), options);
+  const detail = await ticketCache.load(ticketId, () => fetchTicket(ticketId, signal), options);
+  return withCurrentSiblings(detail);
 }
 
 async function fetchTicketQr(ticketId: string, signal?: AbortSignal): Promise<string> {

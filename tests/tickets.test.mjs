@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import {
   canShowQr, eventWarning, groupTickets, isTicketValid, mapTicket, partitionTickets,
-  seenRequest, ticketLabels, ticketQuery, visibleTicketCount,
+  resolveEventSiblings, seenRequest, ticketLabels, ticketQuery, visibleTicketCount,
 } from "../src/lib/tickets.ts";
 import { MemoryTtlCache, TICKET_CACHE_TTL_MS } from "../src/lib/ticket-cache.ts";
 
@@ -129,6 +129,42 @@ describe("Meus ingressos", () => {
     // clear() descarta tudo (logout / 401).
     cache.clear();
     assert.equal(cache.get("tkt_2"), undefined);
+  });
+
+  it("resolve irmãos dinamicamente da seleção ou da lista em cache mesmo após pré-carregamento", () => {
+    const grouped = groupTickets([
+      { ...paid, ticket_id: "tkt_usado", status: "used" },
+      { ...paid, ticket_id: "tkt_1", status: "valid" },
+      { ...guest, ticket_id: "tkt_2", status: "valid" },
+    ]);
+    const page = { groups: grouped, nextCursor: null };
+
+    // Sem seleção explícita (ex.: pré-carregamento em segundo plano no /perfil):
+    // recupera todos os irmãos do evento já ordenando válidos antes de inválidos.
+    const fromCache = resolveEventSiblings(
+      "event_1",
+      "tkt_1",
+      undefined,
+      [{ page, past: false }],
+      [],
+    );
+    assert.deepEqual(
+      fromCache.map((s) => s.ticketId),
+      ["tkt_1", "tkt_2", "tkt_usado"],
+    );
+
+    // Com seleção explícita após o clique: sobrescreve qualquer fallback vazio anterior.
+    const fromSelection = resolveEventSiblings(
+      "event_1",
+      "tkt_1",
+      { eventId: "event_1", siblings: [{ ticketId: "tkt_1" }, { ticketId: "tkt_2" }] },
+      [],
+      [],
+    );
+    assert.deepEqual(
+      fromSelection.map((s) => s.ticketId),
+      ["tkt_1", "tkt_2"],
+    );
   });
 
   it("limita a visualização de ingressos no envelope entre 1 e 5 mesmo para convites de até 10", () => {

@@ -150,6 +150,37 @@ export function partitionTickets(
   return { valid, invalid };
 }
 
+/**
+ * Resolve sempre a lista atual de ingressos irmãos do mesmo evento a partir da
+ * seleção ativa ou das listas em cache no perfil, evitando que um pré-carregamento
+ * anterior ao clique congele `siblings: []` no cache em memória.
+ */
+export function resolveEventSiblings(
+  eventId: string,
+  ticketId: string,
+  selection?: { eventId: string; siblings: Pick<Ticket, "ticketId">[] },
+  cachedPages: { page?: TicketPage; past: boolean }[] = [],
+  fallback: Pick<Ticket, "ticketId">[] = [],
+): Pick<Ticket, "ticketId">[] {
+  if (
+    selection &&
+    selection.eventId === eventId &&
+    selection.siblings.some((s) => s.ticketId === ticketId)
+  ) {
+    return selection.siblings;
+  }
+  for (const { page, past } of cachedPages) {
+    const group = page?.groups.find(
+      (g) => g.event.id === eventId && g.tickets.some((t) => t.ticketId === ticketId),
+    );
+    if (group) {
+      const { valid, invalid } = partitionTickets(group.event, group.tickets, past);
+      return [...valid, ...invalid].map(({ ticketId: id }) => ({ ticketId: id }));
+    }
+  }
+  return fallback;
+}
+
 export const ticketLabels: Record<TicketStatus, string> = {
   valid: "Ingresso válido",
   refund_requested: "Estorno solicitado",
