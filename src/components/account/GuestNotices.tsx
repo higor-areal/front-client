@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getCachedGuestNotices, listGuestNotices, loginIfExpired } from "@/lib/account-api";
 import type { GuestNotice } from "@/lib/tickets";
 import { InviteSheet } from "./InviteSheet";
@@ -8,14 +8,18 @@ import styles from "./GuestNotices.module.css";
 
 type Props = {
   onView: (slug: string) => void;
+  onNoticeOpen?: (notice: GuestNotice) => void;
 };
 
-export function GuestNotices({ onView }: Props) {
+export function GuestNotices({ onView, onNoticeOpen }: Props) {
   const [items, setItems] = useState<GuestNotice[]>(() => getCachedGuestNotices() ?? []);
   const [active, setActive] = useState<GuestNotice | null>(null);
   const [paused, setPaused] = useState(false);
   const [revision, setRevision] = useState(0);
   const [dismissed, setDismissed] = useState(false);
+  const notifiedRef = useRef(new Set<string>());
+  const onNoticeOpenRef = useRef(onNoticeOpen);
+  onNoticeOpenRef.current = onNoticeOpen;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,6 +56,16 @@ export function GuestNotices({ onView }: Props) {
       setActive(items[0]);
     }
   }, [active, paused, items]);
+
+  // Assim que um novo convite aparece na tela, avisa o perfil para recarregar
+  // os ingressos em segundo plano enquanto o cliente lê o aviso.
+  useEffect(() => {
+    if (!active) return;
+    const key = `${active.guest_invite_id}:${active.entry_deadline_at}`;
+    if (notifiedRef.current.has(key)) return;
+    notifiedRef.current.add(key);
+    onNoticeOpenRef.current?.(active);
+  }, [active]);
 
   useEffect(() => {
     if (!dismissed) return;

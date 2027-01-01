@@ -73,6 +73,13 @@ export function invalidateTicketCache(ticketId: string): void {
   qrImageCache.delete(ticketId);
 }
 
+/** Invalida listas e detalhes em memória quando chega um novo convite para a conta. */
+export function invalidateTicketsOnInvite(): void {
+  ticketListCache.clear();
+  ticketCache.clear();
+  selection = undefined;
+}
+
 // Ao voltar da autenticação, a marca anterior não pode desviar o novo login.
 export function loginIfExpired(error: unknown, destination: string): boolean {
   if (!(error instanceof AuthApiError) || error.status !== 401) return false;

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -49,83 +49,26 @@ import {
   onlyDigits,
 } from "@/lib/checkout-api";
 import { pop, shake } from "@/lib/feedback";
+import { scheduleIdle } from "@/lib/nav-feedback";
 import { AccountMenu } from "./AccountMenu";
 import styles from "./Cards.module.css";
 
-function OrbitalArtwork({ ghost = false }: { ghost?: boolean }) {
-  const uid = useId();
-  const sphereId = `${uid}-sphere`;
-  const ringId = `${uid}-ring`;
+function BrandCardEmblem({ ghost = false }: { ghost?: boolean }) {
   return (
-    <svg
-      viewBox="0 0 240 220"
-      className={[styles.orbitSvg, ghost ? styles.orbitGhost : ""].filter(Boolean).join(" ")}
-      aria-hidden="true"
-    >
-      <defs>
-        <radialGradient id={sphereId} cx="38%" cy="32%" r="64%">
-          <stop offset="0%" stopColor="#e4e4e7" stopOpacity="0.88" />
-          <stop offset="46%" stopColor="#52525b" stopOpacity="0.72" />
-          <stop offset="82%" stopColor="#18181b" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#09090b" stopOpacity="1" />
-        </radialGradient>
-        <linearGradient id={ringId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#fafafa" stopOpacity="0.48" />
-          <stop offset="50%" stopColor="#a1a1aa" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#fafafa" stopOpacity="0.34" />
-        </linearGradient>
-      </defs>
-      <g transform="rotate(-32 120 110)">
-        <ellipse
-          cx="120"
-          cy="110"
-          rx="102"
-          ry="28"
-          fill="none"
-          stroke={`url(#${ringId})`}
-          strokeWidth="12"
-          opacity="0.35"
-        />
-        <ellipse
-          cx="120"
-          cy="110"
-          rx="86"
-          ry="21"
-          fill="none"
-          stroke={`url(#${ringId})`}
-          strokeWidth="1.5"
-          opacity="0.65"
-        />
-      </g>
-      <circle cx="120" cy="110" r="46" fill={`url(#${sphereId})`} />
-      <circle
-        cx="120"
-        cy="110"
-        r="46"
-        fill="none"
-        stroke="rgba(250, 250, 250, 0.14)"
-        strokeWidth="1"
-      />
-      <g transform="rotate(-32 120 110)">
-        <path
-          d="M 22 110 A 98 26 0 0 0 218 110"
-          fill="none"
-          stroke={`url(#${ringId})`}
-          strokeWidth="8"
-          opacity="0.52"
-        />
-        <path
-          d="M 34 110 A 86 21 0 0 0 206 110"
-          fill="none"
-          stroke="rgba(250, 250, 250, 0.42)"
-          strokeWidth="1.2"
-        />
-      </g>
-    </svg>
+    <img
+      src="/assets/card-brand-emblem.jpg"
+      alt=""
+      width={186}
+      height={186}
+      draggable={false}
+      decoding="async"
+      className={[styles.emblemImg, ghost ? styles.emblemGhost : ""].filter(Boolean).join(" ")}
+    />
   );
 }
 
 export function CardsView() {
+  const router = useRouter();
   const cachedMe = getCachedMe();
   const cachedCards = cachedMe ? getCachedSavedCards() : undefined;
   const cachedOrders = cachedMe ? getCachedOrderActivities() : undefined;
@@ -193,6 +136,14 @@ export function CardsView() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    return scheduleIdle(() => {
+      router.prefetch("/perfil");
+      router.prefetch("/perfil/pedidos");
+    }, 300);
+  }, [loading, router]);
 
   useEffect(() => {
     const dialog = addDialogRef.current;
@@ -434,7 +385,20 @@ export function CardsView() {
         />
       }
     >
-      {!available || cards.length === 0 ? (
+      {loading ? (
+        <section className={styles.skelStage} role="status" aria-busy="true" aria-label="Carregando cartões">
+          <span className={`il-skel ${styles.skelIsoCard}`} />
+          <div className={styles.skelCenter}>
+            <span className={`il-skel ${styles.skelLineLg}`} />
+            <span className={`il-skel ${styles.skelLineSm}`} />
+          </div>
+          <div className={styles.stackList}>
+            <span className={`il-skel ${styles.skelRow}`} />
+            <span className={`il-skel ${styles.skelRow}`} />
+            <span className={`il-skel ${styles.skelRow}`} />
+          </div>
+        </section>
+      ) : !available || cards.length === 0 ? (
         <section className={styles.emptyStage}>
           <div className={styles.ghostCard} aria-hidden="true">
             <div className={styles.cardTop}>
@@ -446,7 +410,7 @@ export function CardsView() {
             </div>
 
             <div className={styles.cardCenter}>
-              <OrbitalArtwork ghost />
+              <BrandCardEmblem ghost />
               <p className={styles.cardNumber}>•••• •••• •••• ••••</p>
             </div>
 
@@ -524,7 +488,7 @@ export function CardsView() {
                         </div>
 
                         <div className={styles.cardCenter}>
-                          <OrbitalArtwork />
+                          <BrandCardEmblem />
                           <p className={styles.cardNumber}>•••• •••• •••• {card.last4}</p>
                         </div>
 

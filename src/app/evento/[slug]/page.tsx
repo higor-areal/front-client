@@ -1,5 +1,6 @@
 import { cache, type ReactNode } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowUpRightIcon,
@@ -11,6 +12,7 @@ import {
 import { EventDescription } from "@/components/event/EventDescription";
 import { EventProfileButton } from "@/components/event/EventProfileButton";
 import { TicketLauncher } from "@/components/event/TicketLauncher";
+import { ProgressiveImage } from "@/components/site/ProgressiveImage";
 import {
   formatBRLShort,
   formatCompactCount,
@@ -156,12 +158,14 @@ function ProducerSection({ event }: { event: EventDetails }) {
 
       <div className={styles.producerHead}>
         {producer.avatarUrl ? (
-          <img
+          <ProgressiveImage
             src={producer.avatarUrl}
             alt=""
             width={60}
             height={60}
-            className={styles.avatar}
+            wrapperClassName={styles.avatar}
+            className={styles.avatarImg}
+            decoding="async"
           />
         ) : (
           <span className={styles.avatar} aria-hidden="true">
@@ -222,9 +226,10 @@ export default async function EventPage({ params }: { params: Params }) {
     : FALLBACK_MAP_CREDIT;
   const mapContent = (
     <>
-      <img
+      <ProgressiveImage
         src={venue.mapImageUrl ?? FALLBACK_MAP}
         alt={venue.mapImageUrl ? `Mapa da região de ${venue.name}` : ""}
+        wrapperClassName={styles.mapWrap}
         className={styles.mapImg}
         loading="lazy"
         decoding="async"
@@ -242,18 +247,15 @@ export default async function EventPage({ params }: { params: Params }) {
 
       <header className={styles.hero}>
         <div className={styles.cover}>
-          <picture>
-            {event.coverMobileUrl && (
-              <source media="(max-width: 767px)" srcSet={event.coverMobileUrl} />
-            )}
-            <img
-              src={coverUrl}
-              alt={event.coverUrl ? (event.coverAlt ?? "") : ""}
-              className={styles.coverImg}
-              fetchPriority="high"
-              decoding="async"
-            />
-          </picture>
+          <ProgressiveImage
+            src={coverUrl}
+            mobileSrc={event.coverMobileUrl}
+            alt={event.coverUrl ? (event.coverAlt ?? "") : ""}
+            wrapperClassName={styles.coverWrap}
+            className={styles.coverImg}
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
 
         <div className={styles.heroInner}>
@@ -334,11 +336,13 @@ export default async function EventPage({ params }: { params: Params }) {
                 {event.lineup.map((item) => (
                   <li key={item.name} className={styles.lineupCard}>
                     {item.imageUrl ? (
-                      <img
+                      <ProgressiveImage
                         src={item.imageUrl}
                         alt=""
+                        wrapperClassName={styles.lineupWrap}
                         className={styles.lineupImg}
                         loading="lazy"
+                        decoding="async"
                       />
                     ) : (
                       <span className={styles.lineupMono} aria-hidden="true">
@@ -413,9 +417,9 @@ export default async function EventPage({ params }: { params: Params }) {
 
         <footer className={styles.footer}>
           <nav className={styles.footerNav} aria-label="Ajuda e informações">
-            <a href="/ajuda">Ajuda</a>
-            <a href="/termos">Termos</a>
-            <a href="/privacidade">Privacidade</a>
+            <Link href="/ajuda">Ajuda</Link>
+            <Link href="/termos">Termos</Link>
+            <Link href="/privacidade">Privacidade</Link>
             {event.producer && <a href="#produtor">Produtor</a>}
           </nav>
           <p className={styles.footerBrand}>

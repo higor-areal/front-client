@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircleIcon,
   ChevronRightIcon,
   TicketIcon,
 } from "@/components/Icons";
+import { ProgressiveImage } from "@/components/site/ProgressiveImage";
 import { SiteShell } from "@/components/site/SiteShell";
 import {
   formatPhoneBr,
   getCachedMe,
   getCachedTicketList,
   getMe,
+  getTicket,
+  invalidateTicketsOnInvite,
   isAccountPreview,
   listMyTickets,
   loginIfExpired,
@@ -20,6 +24,8 @@ import {
   selectTicketGroup,
   type Customer,
 } from "@/lib/account-api";
+import { listOrderActivities, listSavedCards } from "@/lib/account-billing";
+import { scheduleIdle } from "@/lib/nav-feedback";
 import {
   eventWarning, partitionTickets, ticketLabels,
   type EventTickets, type TicketPage, type TicketPeriod,
@@ -48,6 +54,7 @@ function initials(name?: string) {
 }
 
 export function AccountView() {
+  const router = useRouter();
   const cachedMe = getCachedMe();
   const initialTab: TicketPeriod =
     cachedMe && typeof window !== "undefined" && window.location.hash === "#passados"
@@ -65,6 +72,7 @@ export function AccountView() {
   const retryRef = useRef<HTMLButtonElement>(null);
 
   const request = useRef<AbortController | null>(null);
+  const inviteRefreshing = useRef(false);
   const searched = useRef(new Set<string>());
   const [focusEvent, setFocusEvent] = useState("");
 
@@ -105,7 +113,7 @@ export function AccountView() {
   const loadTickets = useCallback(async (
     period: TicketPeriod,
     previous?: TicketPage,
-    options?: { force?: boolean },
+    options?: { force?: boolean; silent?: boolean },
   ) => {
     if (!previous && !options?.force) {
       const cached = getCachedTicketList(period);
@@ -118,14 +126,17 @@ export function AccountView() {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setList(previous
-      ? { status: "ready", page: previous, loadingMore: true }
-      : { status: "loading" });
+    if (!options?.silent) {
+      setList(previous
+        ? { status: "ready", page: previous, loadingMore: true }
+        : { status: "loading" });
+    }
     try {
       const page = await listMyTickets(period, controller.signal, previous, options);
       if (!controller.signal.aborted) setList({ status: "ready", page });
     } catch (err) {
       if (controller.signal.aborted || loginIfExpired(err, "/perfil")) return;
+      if (options?.silent) return;
       const message = "Não foi possível carregar seus ingressos agora.";
       setList(previous
         ? { status: "ready", page: previous, moreError: message }
@@ -137,6 +148,39 @@ export function AccountView() {
     if (me) void loadTickets(tab);
     return () => request.current?.abort();
   }, [me, tab, loadTickets]);
+
+  // Pré-carrega rotas e dados secundários em segundo plano quando a tela estiver pronta.
+  useEffect(() => {
+    if (!me || list.status !== "ready") return;
+    const controller = new AbortController();
+    const cancelIdle = scheduleIdle(() => {
+      router.prefetch("/perfil/cartoes");
+      router.prefetch("/perfil/pedidos");
+      router.prefetch("/ajuda");
+
+      const firstGroup = list.page.groups[0];
+      if (firstGroup) {
+        const { valid, invalid } = partitionTickets(firstGroup.event, firstGroup.tickets, tab === "past");
+        const firstTicket = valid[0] ?? invalid[0];
+        if (firstTicket) {
+          router.prefetch(`/ingresso/${encodeURIComponent(firstTicket.ticketId)}`);
+          void getTicket(firstTicket.ticketId, controller.signal).catch(() => {});
+        }
+      }
+
+      const otherPeriod: TicketPeriod = tab === "upcoming" ? "past" : "upcoming";
+      if (!getCachedTicketList(otherPeriod)) {
+        void listMyTickets(otherPeriod, controller.signal).catch(() => {});
+      }
+      void listSavedCards().catch(() => {});
+      void listOrderActivities().catch(() => {});
+    }, 320);
+
+    return () => {
+      cancelIdle();
+      controller.abort();
+    };
+  }, [me, list, tab, router]);
 
   useEffect(() => {
     if (list.status === "error" || (list.status === "ready" && list.moreError)) {
@@ -164,6 +208,21 @@ export function AccountView() {
     }
   }, [focusEvent, tab, list, loadTickets]);
 
+  const handleNoticeOpen = useCallback(() => {
+    // Novo convite chegou com a tela já aberta: limpa o cache de listas/detalhes
+    // e atualiza "Próximos" silenciosamente enquanto o modal está visível.
+    invalidateTicketsOnInvite();
+    if (tab === "upcoming") {
+      inviteRefreshing.current = true;
+      void loadTickets("upcoming", undefined, { force: true, silent: true }).finally(() => {
+        inviteRefreshing.current = false;
+      });
+    } else {
+      const controller = new AbortController();
+      void listMyTickets("upcoming", controller.signal, undefined, { force: true }).catch(() => {});
+    }
+  }, [tab, loadTickets]);
+
   function viewInvitation(slug: string) {
     searched.current.clear();
     window.history.replaceState(null, "", `/perfil#evento-${encodeURIComponent(slug)}`);
@@ -172,8 +231,14 @@ export function AccountView() {
       const cached = getCachedTicketList("upcoming");
       setList(cached ? { status: "ready", page: cached } : { status: "loading" });
       setTab("upcoming");
-    } else if (list.status !== "ready" || !list.page.groups.some((g) => g.event.slug === slug)) {
-      void loadTickets("upcoming", undefined, { force: true });
+    } else if (!inviteRefreshing.current) {
+      // Se o refresh de fundo já terminou, usa a lista atualizada; se ainda não houver cache, força nova leitura.
+      const cached = getCachedTicketList("upcoming");
+      if (cached) {
+        setList({ status: "ready", page: cached });
+      } else {
+        void loadTickets("upcoming", undefined, { force: true, silent: list.status === "ready" });
+      }
     }
   }
 
@@ -236,6 +301,7 @@ export function AccountView() {
       {me && (
         <GuestNotices
           onView={viewInvitation}
+          onNoticeOpen={handleNoticeOpen}
         />
       )}
 
@@ -349,7 +415,15 @@ function EventGroup({ group, past }: { group: EventTickets; past: boolean }) {
         onClick={() => selectTicketGroup({ event, tickets: ordered })}
       >
         <div className={styles.groupHero}>
-          {event.coverUrl && <img src={event.coverUrl} alt="" className={styles.groupCover} />}
+          {event.coverUrl && (
+            <ProgressiveImage
+              src={event.coverUrl}
+              alt=""
+              wrapperClassName={styles.groupCover}
+              className={styles.groupCoverImg}
+              decoding="async"
+            />
+          )}
           <div className={styles.groupHeroText}>
             <div className={styles.statusRow}>
               {valid.length > 0 && (

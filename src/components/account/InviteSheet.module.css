@@ -1,34 +1,31 @@
+/* ---------- Full-screen physical VIP invite pass (ISO/IEC 7810 ID-1) ---------- */
+
 .sheet {
-  --inset: 24px;
-  --exit-y: 28px;
   position: fixed;
   inset: 0;
-  width: min(440px, calc(100% - 32px));
+  width: 100%;
+  height: 100dvh;
   max-width: none;
   max-height: none;
-  margin: auto;
+  margin: 0;
   padding: 0;
   border: 0;
-  background: transparent;
+  background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  overflow: visible;
+  overflow: hidden;
   opacity: 0;
-  transform: translate3d(0, 24px, 0) scale(0.97);
-  transition:
-    opacity 260ms ease-out,
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
+  transition: opacity 220ms ease-out;
+  font-variant-numeric: tabular-nums;
 }
 
 .sheet::backdrop {
-  background-color: rgba(4, 4, 6, 0.8);
+  background-color: var(--bg-canvas);
   opacity: 0;
-  transition: opacity 240ms ease-out;
+  transition: opacity 220ms ease-out;
 }
 
 .sheet[data-state="open"] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .sheet[data-state="open"]::backdrop {
@@ -37,229 +34,422 @@
 
 .sheet[data-state="closing"] {
   opacity: 0;
-  transform: translate3d(0, var(--exit-y), 0) scale(0.98);
-  transition:
-    opacity 180ms ease-in,
-    transform 180ms ease-in;
+  transition: opacity 150ms ease-in;
 }
 
 .sheet[data-state="closing"]::backdrop {
   opacity: 0;
-  transition: opacity 180ms ease-in;
+  transition: opacity 150ms ease-in;
 }
 
-.paper {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100dvh - 40px);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--border-default);
-  background-color: var(--bg-surface);
-  box-shadow: var(--shadow-card);
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
-.body {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
-}
-
-.hero {
-  position: relative;
-}
-
-.cover {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: clamp(182px, 28dvh, 214px);
-  padding-top: 12px;
-  background: radial-gradient(ellipse 85% 90% at 50% 42%, #1d1d24 0%, #121215 76%);
-  overflow: hidden;
-}
-
-.cover::after {
-  content: "";
-  position: absolute;
+.confettiCanvas {
+  position: fixed;
   inset: 0;
-  background: linear-gradient(180deg, transparent 74%, var(--bg-surface) 100%);
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+  z-index: 20;
 }
-
-/* ---------- Ticket Fan (pure transform + opacity, zero filter blur) ---------- */
 
 .stage {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-}
-
-.fanShadow {
-  position: absolute;
-  width: 210px;
-  height: 44px;
-  bottom: 24px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, transparent 72%);
-  opacity: 0;
-  transition: opacity 380ms 120ms ease-out;
-  pointer-events: none;
-}
-
-.sheet[data-state="open"] .fanShadow {
-  opacity: 1;
-}
-
-.fan {
-  position: relative;
-  width: 180px;
-  height: 88px;
-}
-
-.ticket {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 92%;
-  opacity: 0;
-  transform: translate3d(0, 18px, 0) scale(0.92);
-  transition:
-    opacity 280ms var(--delay, 90ms) ease-out,
-    transform 520ms var(--delay, 90ms) cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
-}
-
-.sheet[data-state="open"] .ticket {
-  opacity: 1;
-  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) rotate(var(--rot, -2.5deg)) scale(var(--scale, 1));
-}
-
-.ticketSvg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ---------- Hero controls ---------- */
-
-.close,
-.example {
-  position: absolute;
-  top: 14px;
   z-index: 10;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  min-height: 100dvh;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Top bar ---------- */
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+.topTag {
+  padding: 4px 11px;
   border-radius: 999px;
-  background-color: rgba(24, 24, 28, 0.92);
-  color: var(--ink-primary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
 }
 
 .close {
-  right: 14px;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-}
-
-.example {
-  left: 16px;
-  top: 16px;
-  padding: 4px 10px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
   color: var(--ink-secondary);
+  transition:
+    transform 140ms var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo);
 }
 
-/* ---------- Copy & Metadata ---------- */
+.close:active {
+  transform: scale(0.94);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+/* ---------- Center ISO/IEC 7810 ID-1 physical pass ---------- */
+
+.center {
+  position: relative;
+  margin-block: auto;
+  display: grid;
+  place-items: center;
+  padding: 12px 0 18px;
+}
+
+.spotlight {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(250, 250, 250, 0.13) 0%,
+    rgba(250, 250, 250, 0.03) 48%,
+    transparent 74%
+  );
+  transform: scale(0.65);
+  opacity: 0;
+  transition:
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 460ms ease-out;
+  pointer-events: none;
+}
+
+.sheet[data-state="open"] .spotlight {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Mesma proporção exata ISO/IEC 7810 ID-1 do cartão (53.98mm × 85.60mm, raio 14px) */
+.pass {
+  --paper-top: #ffffff;
+  --paper-mid: #f7f7f9;
+  --paper-bot: #f1f1f5;
+  --paper-ink: #09090b;
+  --paper-sub: #474750;
+  --paper-muted: #5c5c66;
+  --paper-rule: #e4e4e9;
+  --paper-perf: #c4c4cd;
+
+  position: relative;
+  width: min(248px, calc(100% - 36px));
+  aspect-ratio: 53.98 / 85.6;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  contain: layout style;
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.92) rotate(-1.5deg);
+  transition:
+    opacity 260ms ease-out,
+    transform 520ms cubic-bezier(0.22, 1.16, 0.36, 1);
+  overflow-wrap: anywhere;
+}
+
+.sheet[data-state="open"] .pass {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+}
+
+.sheet[data-state="closing"] .pass {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.96);
+  transition: opacity 140ms ease-in, transform 140ms ease-in;
+}
+
+.passSheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.passSheen::after {
+  content: "";
+  position: absolute;
+  inset: -40% -90%;
+  background: linear-gradient(
+    112deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 58%
+  );
+  transform: translate3d(-65%, 0, 0);
+}
+
+.sheet[data-state="open"] .passSheen::after {
+  animation: sheenSweep 920ms 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sheenSweep {
+  to {
+    transform: translate3d(65%, 0, 0);
+  }
+}
+
+.passTop {
+  flex: 1;
+  background: linear-gradient(180deg, var(--paper-top) 0%, var(--paper-mid) 100%);
+  color: var(--paper-ink);
+  border-radius: 14px 14px 0 0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 -10px 18px -10px rgba(0, 0, 0, 0.28);
+  padding: 14px 15px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.passHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--paper-rule);
+}
+
+.passBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background-color: var(--paper-ink);
+  color: #fafafa;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.passQty {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--paper-ink);
+}
+
+.passHero {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 10px 0 4px;
+}
+
+.passLogo {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  margin-bottom: 12px;
+  transform: scale(0.84);
+  transition: transform 480ms 140ms cubic-bezier(0.34, 1.48, 0.64, 1);
+}
+
+.sheet[data-state="open"] .passLogo {
+  transform: scale(1);
+}
 
 .greeting {
-  padding: 2px var(--inset) 14px;
-  text-align: left;
-}
-
-.greeting h2 {
   font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  color: var(--paper-ink);
   text-wrap: balance;
   outline: none;
 }
 
-.greeting p {
-  margin-top: 4px;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--ink-secondary);
+.lead {
+  margin-top: 5px;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--paper-muted);
 }
 
-.greeting strong {
-  color: var(--ink-primary);
-  font-weight: 600;
+.lead strong {
+  color: var(--paper-ink);
+  font-weight: 700;
 }
 
-.divider {
-  border: 0;
-  border-top: 1px dashed var(--border-default);
-  margin: 0 var(--inset);
+/* ---------- Die-cut side notches + crisp perforated tear line ---------- */
+
+.passNotch {
+  position: relative;
+  height: 26px;
+  margin-block: -1px;
+  flex-shrink: 0;
+  background:
+    radial-gradient(
+      circle 12px at 0 50%,
+      transparent 95%,
+      rgba(9, 9, 11, 0.09) 97%,
+      var(--paper-mid) 100%
+    ) left / 51% 100% no-repeat,
+    radial-gradient(
+      circle 12px at 100% 50%,
+      transparent 95%,
+      rgba(9, 9, 11, 0.09) 97%,
+      var(--paper-mid) 100%
+    ) right / 51% 100% no-repeat;
 }
 
-.event {
-  padding: 16px var(--inset) 14px;
+.passNotch::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--paper-perf) 0 5px,
+    transparent 5px 10px
+  );
+}
+
+.passNotch::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: calc(50% + 1.5px);
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.78);
+}
+
+/* ---------- Lower stub ---------- */
+
+.passBottom {
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, var(--paper-mid) 0%, var(--paper-bot) 100%);
+  color: var(--paper-ink);
+  border-radius: 0 0 14px 14px;
+  box-shadow:
+    inset 0 -1px 0 rgba(9, 9, 11, 0.08),
+    0 18px 26px -10px rgba(0, 0, 0, 0.52);
+  padding: 4px 15px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .eventTitle {
-  margin-bottom: 12px;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  color: var(--ink-primary);
-  text-wrap: balance;
-}
-
-.meta {
-  list-style: none;
-  display: grid;
-  gap: 9px;
-}
-
-.meta li {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
-  color: var(--ink-secondary);
   font-size: 0.875rem;
-  line-height: 1.45;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--paper-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.meta svg {
-  margin-top: 2px;
-  color: var(--ink-muted);
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  padding-top: 6px;
+  border-top: 1px solid var(--paper-rule);
 }
 
-.meta time {
-  color: var(--ink-primary);
+.factCell {
+  min-width: 0;
+  padding-right: 8px;
+}
+
+.factCellRight {
+  padding-right: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--paper-rule);
+}
+
+.facts dt {
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+}
+
+.facts dd {
+  margin-top: 1px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--paper-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.promoter {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--paper-rule);
+  font-size: 0.6875rem;
   font-weight: 500;
+  color: var(--paper-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ---------- Actions ---------- */
+.promoter svg {
+  flex-shrink: 0;
+  color: var(--paper-muted);
+}
+
+/* ---------- Bottom anchored actions (DESIGN.md: primary + secondary buttons) ---------- */
 
 .actions {
-  display: grid;
-  flex-shrink: 0;
-  gap: 6px;
-  padding: 10px var(--inset) calc(14px + env(safe-area-inset-bottom));
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    opacity 260ms 160ms ease-out,
+    transform 340ms 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sheet[data-state="open"] .actions {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 .actions p {
   font-size: 0.875rem;
   color: var(--state-error-ink);
+  text-align: center;
   padding-block: 4px;
 }
 
@@ -268,29 +458,52 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  width: 100%;
+  padding: 0 16px;
   font: inherit;
   font-weight: 600;
-  border: none;
   border-radius: var(--radius-md);
+  transition:
+    transform 140ms var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo);
 }
 
-.actions .view {
+.view {
   min-height: 48px;
   font-size: 0.9375rem;
+  border: none;
   color: var(--accent-ink);
   background-color: var(--accent-primary);
 }
 
-.actions .dismiss {
+.view:enabled:active {
+  background-color: var(--accent-active);
+  transform: scale(0.97);
+}
+
+.dismiss {
   min-height: 44px;
   font-size: 0.875rem;
-  color: var(--ink-secondary);
-  background: none;
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-hover);
+  color: var(--ink-primary);
+}
+
+.dismiss:enabled:active {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-strong);
+  transform: scale(0.97);
 }
 
 .sheet button:disabled {
   cursor: progress;
   opacity: 0.65;
+}
+
+.spin {
+  animation: spin 800ms linear infinite;
 }
 
 @media (hover: hover) {
@@ -299,120 +512,49 @@
   }
 
   .close:enabled:hover {
-    background-color: var(--bg-subtle);
-    border-color: var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
   }
 
   .dismiss:enabled:hover {
-    color: var(--ink-primary);
     background-color: var(--bg-subtle);
+    border-color: var(--border-strong);
   }
 }
 
-@media (max-width: 600px) {
-  .sheet {
-    --inset: 20px;
-    --exit-y: 44px;
-    width: 100%;
-    margin: auto 0 0;
-    transform: translate3d(0, 48px, 0);
-  }
-
-  .sheet[data-state="closing"] {
-    transform: translate3d(0, var(--exit-y), 0);
-  }
-
-  .paper {
-    max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    border-bottom: none;
-  }
-}
-
-@media (max-height: 580px) {
-  .cover {
-    height: 136px;
-  }
-
-  .fan {
-    transform: scale(0.8);
+@media (max-height: 600px) {
+  .pass {
+    width: 222px;
   }
 
   .actions {
-    grid-template-columns: 1fr 1fr;
-    padding-block: 8px calc(10px + env(safe-area-inset-bottom));
+    flex-direction: row;
   }
 
   .actions p {
-    grid-column: 1 / -1;
-  }
-}
-
-/* ---------- Minimalist Confetti ---------- */
-
-.burst {
-  display: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .burst {
-    display: block;
     position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 0;
-    pointer-events: none;
-  }
-
-  .burst i {
-    position: absolute;
-    width: 2.5px;
-    height: 6px;
-    border-radius: 1px;
-    background-color: var(--accent-primary);
-    opacity: 0;
-  }
-
-  .burst i:nth-child(3n) {
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background-color: var(--accent-active);
-  }
-
-  .burst i:nth-child(4n) {
-    width: 2px;
-    height: 7px;
-    background-color: var(--ink-secondary);
-  }
-
-  .sheet[data-state="open"] .burst i {
-    animation: scatter 1000ms var(--delay) cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  .spin {
-    animation: spin 800ms linear infinite;
+    bottom: 64px;
+    inset-inline: 20px;
   }
 }
 
-@keyframes scatter {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.6);
-    opacity: 0;
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop,
+  .spotlight,
+  .pass,
+  .passLogo,
+  .actions {
+    transition-duration: 0.01ms;
   }
-  16% {
-    opacity: 0.8;
-  }
-  46% {
-    transform: translate3d(calc(var(--x) * 0.72), var(--y), 0) rotate(calc(var(--turn) * 0.5));
-    opacity: 0.7;
-  }
-  100% {
-    transform: translate3d(var(--x), 42px, 0) rotate(var(--turn));
-    opacity: 0;
+
+  .passSheen::after {
+    animation: none;
   }
 }
 
 @keyframes spin {
-  to { transform: rotate(1turn); }
+  to {
+    transform: rotate(1turn);
+  }
 }

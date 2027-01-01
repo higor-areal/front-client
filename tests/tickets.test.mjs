@@ -152,7 +152,10 @@ describe("Meus ingressos", () => {
 
     assert.doesNotMatch(eventPage, /\bGuestNotices\b/);
     assert.match(accountView, /<GuestNotices\b/);
+    assert.match(accountView, /invalidateTicketsOnInvite\(\)/);
+    assert.match(accountView, /onNoticeOpen=\{handleNoticeOpen\}/);
     assert.doesNotMatch(guestNotices, /Abrir convite/);
+    assert.match(guestNotices, /onNoticeOpenRef\.current\?\.\(active\)/);
     assert.match(guestNotices, /<InviteSheet\b/);
     assert.match(invitePage, /redirect\("\/perfil\?origem=convite"\)/);
     assert.match(inviteSlugPage, /redirect\("\/perfil\?origem=convite"\)/);

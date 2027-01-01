@@ -9,8 +9,16 @@
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-secondary);
-  transition: color var(--dur-fast) var(--ease-out-expo),
+  transition:
+    transform 140ms var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo),
     background-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.trigger:active {
+  transform: scale(0.94);
+  background-color: var(--bg-hover);
+  color: var(--ink-primary);
 }
 
 @media (hover: hover) {
@@ -159,8 +167,16 @@
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 500;
-  transition: color var(--dur-fast) var(--ease-out-expo),
+  transition:
+    transform 140ms var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo),
     background-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.item:active {
+  transform: scale(0.975);
+  background-color: var(--bg-hover);
+  color: var(--ink-primary);
 }
 
 .item svg {
@@ -225,9 +241,15 @@
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
-  transition: background-color var(--dur-fast) var(--ease-out-expo),
+  transition:
+    transform 140ms var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo),
     border-color var(--dur-fast) var(--ease-out-expo),
     color var(--dur-fast) var(--ease-out-expo);
+}
+
+.logoutBtn:enabled:active {
+  transform: scale(0.97);
 }
 
 .logoutBtn:disabled {

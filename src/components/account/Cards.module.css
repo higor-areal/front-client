@@ -13,7 +13,7 @@
 }
 
 .viewport {
-  --card-w: min(254px, calc(100% - 56px));
+  --card-w: min(244px, calc(100% - 64px));
   --card-gap: 14px;
 
   width: calc(100% + var(--gutter) * 2);
@@ -25,7 +25,7 @@
 }
 
 .viewportMulti {
-  --card-w: min(250px, calc(100% - 78px));
+  --card-w: min(240px, calc(100% - 88px));
   touch-action: pan-y;
   cursor: grab;
 }
@@ -80,8 +80,8 @@
   justify-content: space-between;
   width: 100%;
   aspect-ratio: 53.98 / 85.6;
-  padding: 19px;
-  border-radius: 15px;
+  padding: 18px;
+  border-radius: 14px;
   background: linear-gradient(160deg, #16161b 0%, #0d0d10 52%, #08080a 100%);
   border: 1px solid var(--border-default);
   box-shadow:
@@ -93,7 +93,7 @@
 }
 
 .ghostCard {
-  max-width: 254px;
+  max-width: 244px;
   margin-inline: auto;
   border-style: dashed;
   border-color: var(--border-subtle);
@@ -146,23 +146,27 @@
   min-height: 150px;
 }
 
-.orbitSvg {
-  width: 176px;
-  height: 162px;
+.emblemImg {
+  width: 186px;
+  height: 186px;
+  object-fit: contain;
   pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: radial-gradient(circle at center, #000 54%, transparent 78%);
+  mask-image: radial-gradient(circle at center, #000 54%, transparent 78%);
 }
 
-.orbitGhost {
-  opacity: 0.35;
+.emblemGhost {
+  opacity: 0.34;
 }
 
 .cardNumber {
   position: absolute;
   inset-inline: 0;
   text-align: center;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.065em;
   color: var(--ink-primary);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
@@ -294,8 +298,15 @@
   font: inherit;
   font-size: var(--fs-small);
   font-weight: 600;
-  transition: border-color var(--dur-fast) var(--ease-out-expo),
+  transition:
+    transform 140ms var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo),
     background-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.chipBtn:active {
+  transform: scale(0.96);
+  background-color: var(--bg-subtle);
 }
 
 @media (hover: hover) {
@@ -355,7 +366,22 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 4px;
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  transition:
+    transform 140ms var(--ease-out-expo),
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
+}
+
+.stackRow:active {
+  transform: scale(0.985);
+  background-color: var(--bg-hover);
+  border-color: var(--border-default);
+}
+
+.dangerRow:active {
+  transform: scale(0.985);
+  background-color: var(--state-error-bg);
+  border-color: var(--state-error-border);
 }
 
 .stackList > :first-child {
@@ -495,6 +521,49 @@
   border: 1px solid var(--state-error-border);
   background-color: #dc2626;
   color: #fafafa;
+}
+
+/* ---------- Inline loading skeleton ---------- */
+
+.skelStage {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 8px;
+}
+
+.skelIsoCard {
+  width: min(244px, calc(100% - 64px));
+  aspect-ratio: 53.98 / 85.6;
+  margin-inline: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+}
+
+.skelCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.skelLineLg {
+  width: 150px;
+  height: 18px;
+  border-radius: var(--radius-sm);
+}
+
+.skelLineSm {
+  width: 112px;
+  height: 13px;
+  border-radius: var(--radius-sm);
+}
+
+.skelRow {
+  width: 100%;
+  height: 74px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
 }
 
 /* ---------- Empty / production state ---------- */

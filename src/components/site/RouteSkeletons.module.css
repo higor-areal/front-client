@@ -1,0 +1,217 @@
+.page {
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+}
+
+.bar {
+  height: 60px;
+  max-width: calc(var(--col, 560px) + 48px);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.col {
+  max-width: calc(var(--col, 560px) + 48px);
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.narrow {
+  --col: 440px;
+}
+
+.wide {
+  --col: 960px;
+}
+
+@media (max-width: 640px) {
+  .bar,
+  .col {
+    padding-inline: 20px;
+  }
+}
+
+.pill {
+  border-radius: 999px;
+}
+
+.rSm {
+  border-radius: var(--radius-sm);
+}
+
+.rMd {
+  border-radius: var(--radius-md);
+}
+
+.rLg {
+  border-radius: var(--radius-lg);
+}
+
+.rXl {
+  border-radius: var(--radius-xl);
+}
+
+/* ---------- Perfil ---------- */
+
+.profileHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0 12px;
+}
+
+.profileLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.eventCard {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-surface);
+  overflow: hidden;
+}
+
+.eventFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ---------- Cartões (ISO ID-1) ---------- */
+
+.isoCard {
+  width: min(244px, calc(100% - 64px));
+  aspect-ratio: 53.98 / 85.6;
+  margin: 4px auto 0;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+}
+
+.centerStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ---------- Stack list (Cartões / Pedidos) ---------- */
+
+.stackList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.stackRow {
+  height: 74px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+}
+
+.stackList > :first-child {
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+
+.stackList > :last-child {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+
+/* ---------- Ingresso físico ---------- */
+
+.ticketShell {
+  min-height: 100dvh;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(4px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+.ticketBar {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ticketCenter {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.ticketPaper {
+  width: min(248px, calc(100% - 64px));
+  aspect-ratio: 53.98 / 85.6;
+  padding: 15px;
+  border-radius: 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ticketHeaderRow {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ticketQr {
+  width: 184px;
+  height: 184px;
+  border-radius: 11px;
+}
+
+.ticketFoot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-default);
+}
+
+/* ---------- Evento ---------- */
+
+.eventHero {
+  width: 100%;
+  height: min(46vh, 360px);
+}
+
+.eventBody {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.eventInfoRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

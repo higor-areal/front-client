@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronRightIcon,
@@ -27,12 +28,14 @@ import {
   type OrderActivity,
 } from "@/lib/account-billing";
 import { pop } from "@/lib/feedback";
+import { scheduleIdle } from "@/lib/nav-feedback";
 import { AccountMenu } from "./AccountMenu";
 import styles from "./Orders.module.css";
 
 type FilterTab = "all" | "paid" | "other";
 
 export function OrdersView() {
+  const router = useRouter();
   const cachedMe = getCachedMe();
   const cachedOrders = cachedMe ? getCachedOrderActivities() : undefined;
 
@@ -72,6 +75,14 @@ export function OrdersView() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    return scheduleIdle(() => {
+      router.prefetch("/perfil");
+      router.prefetch("/perfil/cartoes");
+    }, 300);
+  }, [loading, router]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -152,7 +163,17 @@ export function OrdersView() {
         </p>
       </header>
 
-      {!available || orders.length === 0 ? (
+      {loading ? (
+        <section className={styles.section} role="status" aria-busy="true" aria-label="Carregando atividades">
+          <span className={`il-skel ${styles.skelBar}`} />
+          <div className={styles.stackList}>
+            <span className={`il-skel ${styles.skelRow}`} />
+            <span className={`il-skel ${styles.skelRow}`} />
+            <span className={`il-skel ${styles.skelRow}`} />
+            <span className={`il-skel ${styles.skelRow}`} />
+          </div>
+        </section>
+      ) : !available || orders.length === 0 ? (
         <section className={styles.empty}>
           <span className={styles.emptyIcon} aria-hidden="true">
             <ReceiptIcon width={20} height={20} />

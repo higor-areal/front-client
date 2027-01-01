@@ -12,6 +12,7 @@ import {
   MoreVerticalIcon,
 } from "@/components/Icons";
 import { BackLink } from "@/components/site/BackLink";
+import { ProgressiveImage } from "@/components/site/ProgressiveImage";
 import { SiteShell } from "@/components/site/SiteShell";
 import {
   getCachedTicket,
@@ -459,38 +460,62 @@ export function TicketView({ ticketId }: { ticketId: string }) {
         )?.data;
 
   if (!eventSource) {
+    if (activeSlide.status === "loading" || activeSlide.status === "idle") {
+      return (
+        <div className={styles.page}>
+          <div className={styles.shell}>
+            <header className={styles.topBar}>
+              <BackLink fallbackHref="/perfil" label="Voltar" className={styles.iconBtn} />
+              <span className={`il-skel ${styles.skelTitle}`} aria-hidden="true" />
+              <span className={styles.iconSpacer} aria-hidden="true" />
+            </header>
+            <main className={styles.main}>
+              <div className={styles.carouselArea}>
+                <div className={styles.skelTicket} role="status" aria-busy="true" aria-label="Carregando ingresso">
+                  <div className={styles.skelHead}>
+                    <span className={`il-skel ${styles.skelBadge}`} />
+                    <span className={`il-skel ${styles.skelSeq}`} />
+                  </div>
+                  <span className={`il-skel ${styles.skelQr}`} />
+                  <div className={styles.skelFoot}>
+                    <span className={`il-skel ${styles.skelName}`} />
+                    <span className={`il-skel ${styles.skelMeta}`} />
+                  </div>
+                </div>
+              </div>
+              <footer className={styles.bottomDock}>
+                <span className={`il-skel ${styles.skelBtn}`} aria-hidden="true" />
+              </footer>
+            </main>
+          </div>
+        </div>
+      );
+    }
     return (
       <SiteShell backHref="/perfil" backLabel="Voltar" width="narrow">
-        {activeSlide.status === "loading" || activeSlide.status === "idle" ? (
-          <div className={styles.skeleton} role="status" aria-busy="true" aria-label="Carregando ingresso">
-            <span className={styles.skelHero} />
-            <span className={styles.skelQr} />
-          </div>
-        ) : (
-          <div className={styles.statePanel} role="alert">
-            <span className={styles.stateIcon}><AlertCircleIcon width={22} height={22} /></span>
-            <h1 className={styles.stateTitle}>
-              {activeSlide.status === "missing" ? "Ingresso não encontrado" : "Não deu para abrir o ingresso"}
-            </h1>
-            <p className={styles.stateText}>
-              {activeSlide.status === "missing" || activeSlide.status === "error"
-                ? activeSlide.message
-                : ""}
-            </p>
-            {activeSlide.status === "error" ? (
-              <button
-                ref={retryRef}
-                type="button"
-                className={styles.primaryBtn}
-                onClick={() => void loadSlide(activeId, { force: true })}
-              >
-                Tentar de novo
-              </button>
-            ) : (
-              <Link href="/perfil" replace className={styles.primaryBtn}>Ver meus ingressos</Link>
-            )}
-          </div>
-        )}
+        <div className={styles.statePanel} role="alert">
+          <span className={styles.stateIcon}><AlertCircleIcon width={22} height={22} /></span>
+          <h1 className={styles.stateTitle}>
+            {activeSlide.status === "missing" ? "Ingresso não encontrado" : "Não deu para abrir o ingresso"}
+          </h1>
+          <p className={styles.stateText}>
+            {activeSlide.status === "missing" || activeSlide.status === "error"
+              ? activeSlide.message
+              : ""}
+          </p>
+          {activeSlide.status === "error" ? (
+            <button
+              ref={retryRef}
+              type="button"
+              className={styles.primaryBtn}
+              onClick={() => void loadSlide(activeId, { force: true })}
+            >
+              Tentar de novo
+            </button>
+          ) : (
+            <Link href="/perfil" replace className={styles.primaryBtn}>Ver meus ingressos</Link>
+          )}
+        </div>
       </SiteShell>
     );
   }
@@ -508,11 +533,13 @@ export function TicketView({ ticketId }: { ticketId: string }) {
     <div className={styles.page}>
       <div className={styles.backdrop} aria-hidden="true">
         {activeEvent.coverUrl && (
-          <img
+          <ProgressiveImage
             src={activeEvent.coverUrl}
             alt=""
+            wrapperClassName={styles.backdropWrap}
             className={styles.backdropImg}
             fetchPriority="high"
+            decoding="async"
           />
         )}
       </div>

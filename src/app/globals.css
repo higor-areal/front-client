@@ -141,15 +141,31 @@ html:has(dialog[open]) {
 
 /* ---------- Interaction feedback (applies app-wide) ---------- */
 
-/* Pressed: every clickable visibly sinks while held. */
+/* Pressed: every clickable visibly reacts on touch with zero iOS 300ms delay. */
 :where(button, a, [role="button"], summary, label[for]) {
-  transition-duration: 140ms;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition-duration: 140ms;
+  transition-timing-function: var(--ease-out-expo);
   transition-property: transform, background-color, border-color, color, opacity;
 }
 
 :where(button:not(:disabled), a, [role="button"], summary):active {
-  transform: scale(0.96);
+  transform: scale(0.965);
+}
+
+/* Global reusable lightweight shimmer utility for skeletons ("ilusão de trabalho"). */
+.il-skel {
+  display: block;
+  background: linear-gradient(90deg, var(--bg-subtle) 0%, #26262d 50%, var(--bg-subtle) 100%);
+  background-size: 200% 100%;
+  animation: il-shimmer 1.25s linear infinite;
+}
+
+@keyframes il-shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }
 
 /* Error: shake (JS restarts it via src/lib/feedback.ts). */

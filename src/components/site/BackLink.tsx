@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ArrowLeftIcon } from "@/components/Icons";
 import { consumePostAuthReturn, hasAuthDone } from "@/lib/auth-flow";
+import { notifyNavigationStart } from "@/lib/nav-feedback";
 import { navigateBack } from "@/lib/navigation";
 import styles from "./SiteShell.module.css";
 
@@ -27,6 +28,7 @@ export function BackLink({
   const router = useRouter();
 
   const handleBack = () => {
+    notifyNavigationStart();
     if (skipAuthHistory && hasAuthDone()) {
       const origin = consumePostAuthReturn() ?? fallbackHref;
       if (origin) {

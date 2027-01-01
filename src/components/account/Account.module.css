@@ -126,7 +126,14 @@
   overflow: hidden;
   scroll-margin-top: 76px;
   overflow-wrap: anywhere;
-  transition: border-color var(--dur-fast) var(--ease-out-expo);
+  transition:
+    transform 150ms var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.group:has(.groupCard:active) {
+  transform: scale(0.985);
+  border-color: var(--border-strong);
 }
 
 .groupInvalid {
@@ -143,6 +150,10 @@
   display: block;
   text-decoration: none;
   color: inherit;
+}
+
+.groupCard:active {
+  transform: none;
 }
 
 .groupCard:focus-visible {
@@ -199,6 +210,9 @@
   z-index: -1;
   width: 100%;
   height: 100%;
+}
+
+.groupCoverImg {
   object-fit: cover;
   object-position: center 35%;
 }

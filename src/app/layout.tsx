@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { NavigationFeedback } from "@/components/site/NavigationFeedback";
 import "./globals.css";
 
 // Inter lives in the repo so the build never depends on Google Fonts.
@@ -58,7 +59,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={`${inter.variable} ${interExt.variable}`}>
-      <body>{children}</body>
+      <body>
+        <NavigationFeedback />
+        {children}
+      </body>
     </html>
   );
 }
